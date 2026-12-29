@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RFID Cat Litter Box Controller — Rev 2 (5V Boost + N/P High-Side Drivers)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #080c14;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Engineering Blueprint Grid */
+    .schematic-bg {
+      background-color: #0b111e;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to right, rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+      background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+    }
+    /* Interactive Net Highlighting */
+    .net-group {
+      cursor: pointer;
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+    .net-group path,
+    .net-group line,
+    .net-group polyline,
+    .net-group circle.jdot {
+      transition: stroke-width 0.18s ease, filter 0.18s ease;
+    }
+    svg.has-selection .net-group {
+      opacity: 0.16;
+    }
+    svg.has-selection .net-group.active {
+      opacity: 1;
+    }
+    svg.has-selection .net-group.active path,
+    svg.has-selection .net-group.active line,
+    svg.has-selection .net-group.active polyline {
+      stroke-width: 4px !important;
+      filter: drop-shadow(0 0 6px currentColor);
+    }
+    .net-group:hover path,
+    .net-group:hover line,
+    .net-group:hover polyline {
+      stroke-width: 3.8px;
+      filter: drop-shadow(0 0 5px currentColor);
+    }
+    .comp-card {
+      transition: filter 0.15s ease;
+    }
+    .comp-card:hover {
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.22));
+    }
+    .schematic-viewport {
+      overflow: auto;
+      position: relative;
+    }
+    .schematic-viewport::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .schematic-viewport::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 4px;
+    }
+    .schematic-viewport::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .schematic-viewport::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6">
+
+  <div class="max-w-[1440px] mx-auto space-y-5">
+
+    <!-- Top Header & Net Filter Controls -->
+    <header class="bg-slate-900/95 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-md mono">REV 2.0 • VERIFIED 5V N/P HIGH-SIDE</span>
+            <span class="text-xs text-slate-400 mono">ESP32-C3 MINI (OLED COMPATIBLE) • TP4056 • 5V BOOST • AO3400 + SI2301 (×2)</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white mt-1.5">RFID Cat Litter Box Controller — Rev 2 (5V Boost + N/P High-Side Drivers)</h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Click any wire net in the schematic or select a filter below to inspect voltages, resistor values, and current paths.</p>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="flex items-center gap-1.5 self-start lg:self-center bg-slate-950/90 border border-slate-800 rounded-lg p-1">
+          <button id="zoom-out" class="px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded transition mono" title="Zoom Out">−</button>
+          <span id="zoom-label" class="px-2 text-xs text-sky-400 font-semibold mono">100%</span>
+          <button id="zoom-in" class="px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded transition mono" title="Zoom In">+</button>
+          <button id="zoom-reset" class="px-2.5 py-1 text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 rounded transition border-l border-slate-800 ml-0.5">Reset</button>
+        </div>
+      </div>
+
+      <!-- Interactive Net Filter Buttons -->
+      <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80" id="net-controls">
+        <button data-net="all" class="net-btn ring-2 ring-white/60 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white border border-slate-600 hover:bg-slate-700 transition">
+          All Nets
+        </button>
+        <button data-net="power" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500/10 text-orange-300 border border-orange-500/30 hover:bg-orange-500/20 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span> VBAT &amp; +5V Power
+        </button>
+        <button data-net="logic3v3" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/10 text-red-300 border border-red-500/30 hover:bg-red-500/20 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-400 inline-block"></span> +3.3V Logic
+        </button>
+        <button data-net="mosfet" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-500/10 text-purple-300 border border-purple-500/30 hover:bg-purple-500/20 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span> N/P MOSFET Drivers
+        </button>
+        <button data-net="ir" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/20 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> IR Sensor Pair
+        </button>
+        <button data-net="signals" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> RFID &amp; Servo Signals
+        </button>
+        <button data-net="buttons" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span> RTC Wake Buttons
+        </button>
+        <button data-net="gnd" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600 hover:bg-slate-700/60 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> GND
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Net Inspector Banner -->
+    <div id="net-inspector" class="bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-start sm:items-center gap-2.5">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 mt-1 sm:mt-0 shrink-0 animate-pulse"></span>
+        <span id="inspector-text" class="text-slate-300">
+          <strong class="text-white">All Nets Active:</strong> Stage 1 (Q1A+Q1B) completely disconnects VBAT from the DC-DC 5V Boost converter during deep sleep (0 µA boost idle drain). Stage 2 (Q2A+Q2B) independently gates +5.0V to the SG90 servo after tag verification.
+        </span>
+      </div>
+      <span class="text-slate-500 mono text-xs shrink-0">CLICK ANY WIRE TO ISOLATE</span>
+    </div>
+
+    <!-- Main Interactive SVG Schematic -->
+    <div class="bg-slate-950 border border-slate-800 rounded-xl shadow-2xl overflow-hidden">
+      <div id="viewport" class="schematic-viewport w-full">
+        <div id="zoom-container" class="origin-top-left transition-transform duration-150" style="min-width: 1180px;">
+          <svg id="schematic-svg" viewBox="0 0 1420 900" class="w-full h-auto schematic-bg select-none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#22d3ee" />
+              </marker>
+              <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399" />
+              </marker>
+              <marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f472b6" />
+              </marker>
+              <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fb7185" />
+              </marker>
+              <filter id="box-shadow" x="-8%" y="-8%" width="116%" height="116%">
+                <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.55"/>
+              </filter>
+            </defs>
+
+            <!-- Outer Engineering Sheet Frame -->
+            <rect x="12" y="12" width="1396" height="876" rx="10" fill="none" stroke="#1e293b" stroke-width="2" />
+
+            <!-- Title Block (Bottom Right inside Frame) -->
+            <g transform="translate(1035, 816)">
+              <rect x="0" y="0" width="358" height="56" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+              <line x1="0" y1="28" x2="358" y2="28" stroke="#334155" stroke-width="1"/>
+              <line x1="235" y1="0" x2="235" y2="56" stroke="#334155" stroke-width="1"/>
+              <text x="10" y="18" fill="#94a3b8" font-size="10" class="mono">CAT LITTER RFID LATCH • REV 2.0</text>
+              <text x="245" y="18" fill="#34d399" font-size="10" font-weight="bold" class="mono">5.0V N/P STAGE</text>
+              <text x="10" y="45" fill="#e2e8f0" font-size="10" font-weight="bold" class="mono">MCU: ESP32-C3 MINI / C3-OLED</text>
+              <text x="245" y="45" fill="#38bdf8" font-size="10" class="mono">SLEEP: ~20-35µA</text>
+            </g>
+
+            <!-- ===================================================================== -->
+            <!-- LAYER 1: ORTHOGONAL WIRING NETS (Every endpoint & T-junction verified)-->
+            <!-- ===================================================================== -->
+
+            <!-- NET A: VBAT & +5.0V SWITCHED POWER RAILS (ORANGE / AMBER) -->
+            <g class="net-group" data-net="power" style="color:#f97316;" data-desc="VBAT (3.5V–4.2V) & Switched +5.0V Rails: LiPo feeds TP4056 -> SW_PWR -> VBAT bus (powers ESP32-C3 5V/VIN LDO input and Q1B Source). When Q1B turns ON, VBAT feeds DC-DC Boost VIN+ to generate +5.00V for Grove 125kHz RFID VCC and Q2B Source. When Q2B turns ON, +5.00V feeds SG90 Servo VCC.">
+              <!-- Battery B+ (150, 95) -> TP4056 B+ (185, 95) -->
+              <line x1="150" y1="95" x2="185" y2="95" stroke="#fb923c" stroke-width="2.8"/>
+              <!-- TP4056 OUT+ (325, 95) -> SW_PWR In (355, 95) -->
+              <line x1="325" y1="95" x2="355" y2="95" stroke="#fb923c" stroke-width="2.8"/>
+              <!-- SW_PWR Out (435, 95) -> VBAT Top Bus right to Q1B Source (840, 95) -->
+              <polyline points="435,95 840,95 840,145" fill="none" stroke="#f97316" stroke-width="3"/>
+              <!-- VBAT Tap down to ESP32-C3 5V (VIN) pin (460,95 -> 460,260 -> 480,260) -->
+              <polyline points="460,95 460,260 480,260" fill="none" stroke="#f97316" stroke-width="2.6"/>
+              <!-- VBAT Tap down to R4 (47k pull-up top at 760, 120) -->
+              <line x1="760" y1="95" x2="760" y2="120" stroke="#f97316" stroke-width="2.5"/>
+
+              <!-- Stage 1 Output: Q1B Drain (895, 175) -> Boost VIN+ (945, 175) -->
+              <line x1="895" y1="175" x2="945" y2="175" stroke="#fbbf24" stroke-width="3"/>
+
+              <!-- Boost VOUT+ (+5.00V Switched Rail) (1095, 175) -> Grove RFID VCC (1175, 175) -->
+              <line x1="1095" y1="175" x2="1175" y2="175" stroke="#f59e0b" stroke-width="3.2"/>
+              <!-- Tap from +5.00V Rail (1130, 175) down to Stage 2 (+5.0V bus at y=460) -->
+              <polyline points="1130,175 1130,460 760,460 760,485" fill="none" stroke="#f59e0b" stroke-width="2.8"/>
+              <!-- Tap from Stage 2 +5.0V bus (840, 460) down to Q2B Source (840, 510) -->
+              <line x1="840" y1="460" x2="840" y2="510" stroke="#f59e0b" stroke-width="2.8"/>
+
+              <!-- Stage 2 Output: Q2B Drain (895, 540) -> SG90 Servo VCC (1175, 540) -->
+              <line x1="895" y1="540" x2="1175" y2="540" stroke="#ea580c" stroke-width="3.2"/>
+              <!-- Tap to Optional Decoupling Cap C1+ (1075, 540 -> 1075, 580) -->
+              <line x1="1075" y1="540" x2="1075" y2="580" stroke="#ea580c" stroke-width="2.5"/>
+
+              <!-- True Electrical T-Junction Dots -->
+              <circle class="jdot" cx="460" cy="95" r="4.2" fill="#f97316"/>
+              <circle class="jdot" cx="760" cy="95" r="4.2" fill="#f97316"/>
+              <circle class="jdot" cx="1130" cy="175" r="4.2" fill="#f59e0b"/>
+              <circle class="jdot" cx="840" cy="460" r="4.2" fill="#f59e0b"/>
+              <circle class="jdot" cx="1075" cy="540" r="4.2" fill="#ea580c"/>
+
+              <!-- Rail Badges -->
+              <rect x="545" y="75" width="142" height="16" rx="3" fill="#431407" stroke="#f97316" stroke-width="1"/>
+              <text x="616" y="87" text-anchor="middle" fill="#fdba74" font-size="9.5" font-weight="bold" class="mono">VBAT (3.5V–4.2V)</text>
+
+              <rect x="1100" y="152" width="66" height="16" rx="3" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+              <text x="1133" y="164" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="bold" class="mono">+5.00V</text>
+
+              <rect x="945" y="519" width="108" height="16" rx="3" fill="#431407" stroke="#ea580c" stroke-width="1"/>
+              <text x="999" y="531" text-anchor="middle" fill="#fdba74" font-size="9.5" font-weight="bold" class="mono">SW_SERVO_5V</text>
+            </g>
+
+            <!-- NET B: +3.3V REGULATED LOGIC RAIL (RED #f87171) -->
+            <g class="net-group" data-net="logic3v3" style="color:#f87171;" data-desc="+3.3V Logic Rail (Output from ESP32-C3 3V3 Pin): Regulated by the ESP32-C3 onboard low-Iq LDO. Exclusively biases R2 (10kΩ IR phototransistor pull-up), R7 (10kΩ BTN_LEARN pull-up), and R8 (10kΩ BTN_OVERRIDE pull-up). Zero heavy loads attached.">
+              <!-- ESP32-C3 3V3 Pin (480, 300) -> Left Logic Bus Spine (x=370) -->
+              <polyline points="480,300 370,300 370,205 220,205 220,225" fill="none" stroke="#f87171" stroke-width="2.5"/>
+              <!-- Spine down to R7 & R8 button pull-ups -->
+              <polyline points="370,300 370,565 155,565 155,585" fill="none" stroke="#f87171" stroke-width="2.5"/>
+              <!-- Tap at (265, 565) down to R8 top (265, 585) -->
+              <line x1="265" y1="565" x2="265" y2="585" stroke="#f87171" stroke-width="2.5"/>
+
+              <!-- True T-Junctions -->
+              <circle class="jdot" cx="370" cy="300" r="4" fill="#f87171"/>
+              <circle class="jdot" cx="265" cy="565" r="4" fill="#f87171"/>
+
+              <rect x="265" y="186" width="88" height="15" rx="3" fill="#450a0a" stroke="#f87171" stroke-width="1"/>
+              <text x="309" y="197" text-anchor="middle" fill="#fecaca" font-size="9" font-weight="bold" class="mono">+3.3V_LOGIC</text>
+            </g>
+
+            <!-- NET C: DUAL N/P HIGH-SIDE MOSFET DRIVER CONTROL (PURPLE #c084fc) -->
+            <g class="net-group" data-net="mosfet" style="color:#c084fc;" data-desc="Dual N/P High-Side MOSFET Drivers: GPIO 7 drives Q1A (AO3400 N-FET, R3=100kΩ pull-down). Q1A Drain pulls Q1B (SI2301 P-FET) Gate to GND against R4 (47kΩ to VBAT) to turn ON the 5V Boost & RFID. GPIO 10 drives Q2A (AO3400, R5=100kΩ pull-down) to pull Q2B (SI2301) Gate to GND against R6 (47kΩ to +5.0V), preventing -1.7V gate-leakage latch-on.">
+              <!-- STAGE 1: ESP32 GPIO 7 (690, 290) -> Q1A Gate (735, 290) -->
+              <line x1="690" y1="290" x2="755" y2="290" stroke="#c084fc" stroke-width="2.5"/>
+              <!-- Tap to R3 (100k pull-down to GND at x=720, y=290 -> y=315) -->
+              <line x1="720" y1="290" x2="720" y2="315" stroke="#c084fc" stroke-width="2.2"/>
+              <circle class="jdot" cx="720" cy="290" r="4" fill="#c084fc"/>
+
+              <!-- Q1A Drain (790, 255) -> up to Q1B Gate node (y=195) & R4 bottom (760, 162) -->
+              <polyline points="790,255 790,195 820,195" fill="none" stroke="#e879f9" stroke-width="2.5"/>
+              <polyline points="760,162 760,195 790,195" fill="none" stroke="#e879f9" stroke-width="2.5"/>
+              <circle class="jdot" cx="790" cy="195" r="4" fill="#e879f9"/>
+
+              <!-- STAGE 2: ESP32 GPIO 10 (690, 560) -> Q2A Gate (755, 560) -->
+              <polyline points="690,560 720,560 720,645 755,645" fill="none" stroke="#c084fc" stroke-width="2.5"/>
+              <!-- Tap at (720, 645) down to R5 (100k pull-down top at 720, 665) -->
+              <line x1="720" y1="645" x2="720" y2="665" stroke="#c084fc" stroke-width="2.2"/>
+              <circle class="jdot" cx="720" cy="645" r="4" fill="#c084fc"/>
+
+              <!-- Q2A Drain (790, 610) -> up to Q2B Gate (820, 560) & R6 bottom (760, 527) -->
+              <polyline points="790,610 790,560 820,560" fill="none" stroke="#e879f9" stroke-width="2.5"/>
+              <polyline points="760,527 760,560 790,560" fill="none" stroke="#e879f9" stroke-width="2.5"/>
+              <circle class="jdot" cx="790" cy="560" r="4" fill="#e879f9"/>
+
+              <text x="722" y="281" text-anchor="middle" fill="#d8b4fe" font-size="9" font-weight="bold" class="mono">BOOST_RFID_EN</text>
+              <text x="712" y="552" text-anchor="middle" fill="#d8b4fe" font-size="9" font-weight="bold" class="mono">SERVO_EN</text>
+            </g>
+
+            <!-- NET D: OVERHEAD 940nm IR SENSOR PAIR (CYAN #22d3ee) -->
+            <g class="net-group" data-net="ir" style="color:#22d3ee;" data-desc="Overhead 940nm IR Sensor Pair: GPIO 21 pulses Clear IR LED Anode through R1 (100Ω, ~20mA for 100µs). Black Phototransistor Collector pulls down the R2 (10kΩ) node read by GPIO 0 (ADC1_CH0) when fur reflects IR overhead.">
+              <!-- Phototransistor Sense Node: R2 bottom (220, 267) -> Phototransistor Collector (220, 300) + Tap to ESP32 GPIO 0 (480, 345) -->
+              <line x1="220" y1="267" x2="220" y2="300" stroke="#22d3ee" stroke-width="2.5"/>
+              <polyline points="220,282 395,282 395,345 480,345" fill="none" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#arr-cyan)"/>
+              <circle class="jdot" cx="220" cy="282" r="4" fill="#22d3ee"/>
+
+              <!-- IR Emitter Pulse: ESP32 GPIO 21 (480, 390) -> R1 right (322, 390) ... R1 left (272, 390) -> Clear IR LED Anode (115, 390 -> 115, 415) -->
+              <line x1="480" y1="390" x2="322" y2="390" stroke="#22d3ee" stroke-width="2.5"/>
+              <polyline points="272,390 115,390 115,415" fill="none" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#arr-cyan)"/>
+
+              <text x="435" y="337" text-anchor="middle" fill="#67e8f9" font-size="9" font-weight="bold" class="mono">IR_ADC</text>
+              <text x="405" y="382" text-anchor="middle" fill="#67e8f9" font-size="9" font-weight="bold" class="mono">IR_LED_DRV</text>
+            </g>
+
+            <!-- NET E: LEVEL-SHIFTED RFID UART & ANTI-BACKFEED SERVO PWM (EMERALD & PINK) -->
+            <g class="net-group" data-net="signals" style="color:#34d399;" data-desc="Level-Shifted UART & Anti-Backfeed PWM: Grove 5V TX passes through R9 (2.2kΩ) + R10 (3.3kΩ to GND) voltage divider, delivering safe 3.00V UART logic to ESP32-C3 GPIO 20 (RX). ESP32-C3 GPIO 1 drives SG90 PWM through R11 (1kΩ series protection) so unpowered servo inputs cannot backfeed.">
+              <!-- Grove TX (1175, 255) -> R9 right (1115, 355) -->
+              <polyline points="1175,255 1145,255 1145,355 1105,355" fill="none" stroke="#34d399" stroke-width="2.5"/>
+              <!-- R9 left (1055, 355) -> Divider Junction (1015, 355) -> ESP32 GPIO 20 (690, 355) -->
+              <line x1="1055" y1="355" x2="690" y2="355" stroke="#10b981" stroke-width="2.6" marker-end="url(#arr-emerald)"/>
+              <!-- Divider Junction (1015, 355) -> R10 top (1015, 375) -->
+              <line x1="1015" y1="355" x2="1015" y2="375" stroke="#10b981" stroke-width="2.4"/>
+              <circle class="jdot" cx="1015" cy="355" r="4" fill="#10b981"/>
+
+              <!-- Servo PWM: ESP32 GPIO 1 (690, 495) -> R11 left (920, 625) -> R11 right (970, 625) -> SG90 PWM (1175, 625) -->
+              <polyline points="690,495 885,495 885,625 920,625" fill="none" stroke="#f472b6" stroke-width="2.5"/>
+              <line x1="970" y1="625" x2="1175" y2="625" stroke="#f472b6" stroke-width="2.5" marker-end="url(#arr-pink)"/>
+
+              <rect x="785" y="333" width="175" height="16" rx="3" fill="#022c22" stroke="#10b981" stroke-width="1"/>
+              <text x="872" y="344" text-anchor="middle" fill="#6ee7b7" font-size="9" font-weight="bold" class="mono">RFID_RX (3.00V SHIFTED)</text>
+
+              <text x="1030" y="616" text-anchor="middle" fill="#f9a8d4" font-size="9" font-weight="bold" class="mono">SERVO_PWM (SAFE)</text>
+            </g>
+
+            <!-- NET F: TWO RTC DEEP-SLEEP WAKE BUTTONS (ROSE #fb7185) -->
+            <g class="net-group" data-net="buttons" style="color:#fb7185;" data-desc="Matched External Pull-Up RTC Wake Buttons: Both GPIO 3 (BTN_LEARN) and GPIO 4 (BTN_OVERRIDE) are ESP32-C3 RTC deep-sleep wake pins (GPIO 0–5 domain) biased to +3.3V via physical 10kΩ resistors (R7, R8). Pressing pulls cleanly to GND; software debounced.">
+              <!-- BTN_LEARN Node: R7 bottom (155, 627) -> Switch top (155, 665) + Tap at (155, 645) -> ESP32 GPIO 3 (480, 445) -->
+              <line x1="155" y1="627" x2="155" y2="665" stroke="#fb7185" stroke-width="2.5"/>
+              <polyline points="155,645 415,645 415,445 480,445" fill="none" stroke="#fb7185" stroke-width="2.5" marker-end="url(#arr-rose)"/>
+              <circle class="jdot" cx="155" cy="645" r="4" fill="#fb7185"/>
+
+              <!-- BTN_OVERRIDE Node: R8 bottom (265, 627) -> Switch top (265, 665) + Tap at (265, 653) -> ESP32 GPIO 4 (480, 490) -->
+              <line x1="265" y1="627" x2="265" y2="665" stroke="#fb7185" stroke-width="2.5"/>
+              <polyline points="265,653 435,653 435,490 480,490" fill="none" stroke="#fb7185" stroke-width="2.5" marker-end="url(#arr-rose)"/>
+              <circle class="jdot" cx="265" cy="653" r="4" fill="#fb7185"/>
+
+              <text x="345" y="638" text-anchor="middle" fill="#fda4af" font-size="9" font-weight="bold" class="mono">BTN_LEARN (RTC GPIO 3)</text>
+              <text x="355" y="668" text-anchor="middle" fill="#fda4af" font-size="9" font-weight="bold" class="mono">BTN_OVERRIDE (RTC GPIO 4)</text>
+            </g>
+
+            <!-- NET G: COMMON GROUND BUS (SLATE #64748b) -->
+            <g class="net-group" data-net="gnd" style="color:#94a3b8;" data-desc="Common Ground (GND): Continuous ground reference tying Battery B- (via TP4056 protection OUT-), IR LED Cathode, Phototransistor Emitter, BTN_LEARN, BTN_OVERRIDE, ESP32-C3 GND, R3/R5 Gate pull-downs, Q1A/Q2A N-MOSFET Sources, DC-DC Boost GND, R10 UART divider bottom, Grove RFID GND, C1-, and SG90 Servo GND.">
+              <!-- Battery B- (150, 140) -> TP4056 B- (185, 140) (Isolated before DW01 protection) -->
+              <line x1="150" y1="140" x2="185" y2="140" stroke="#64748b" stroke-width="2.6" stroke-dasharray="4 2"/>
+
+              <!-- Main Common GND Bottom Bus (y=770, x=60 to x=1220) -->
+              <line x1="60" y1="770" x2="1220" y2="770" stroke="#64748b" stroke-width="3.2" stroke-linecap="round"/>
+
+              <!-- TP4056 OUT- (325, 140) -> Far-left GND drop spine (x=60) -> Main GND Bus (60, 770) -->
+              <polyline points="325,140 340,140 340,165 60,165 60,770" fill="none" stroke="#64748b" stroke-width="2.6"/>
+
+              <!-- Clear IR LED Cathode (115, 480) -> Left GND spine (60, 480) -->
+              <line x1="115" y1="480" x2="60" y2="480" stroke="#64748b" stroke-width="2.4"/>
+              <!-- Black Phototransistor Emitter (220, 365) -> Left GND spine (60, 365) -->
+              <polyline points="220,365 220,372 60,372" fill="none" stroke="#64748b" stroke-width="2.4"/>
+
+              <!-- BTN_LEARN GND (155, 715 -> 155, 770) -->
+              <line x1="155" y1="715" x2="155" y2="770" stroke="#64748b" stroke-width="2.5"/>
+              <!-- BTN_OVERRIDE GND (265, 715 -> 265, 770) -->
+              <line x1="265" y1="715" x2="265" y2="770" stroke="#64748b" stroke-width="2.5"/>
+
+              <!-- ESP32-C3 GND (480, 610 -> 455, 610 -> 455, 770) -->
+              <polyline points="480,610 455,610 455,770" fill="none" stroke="#64748b" stroke-width="2.8"/>
+
+              <!-- Stage 1 R3 bottom (720, 357) & Q1A Source (790, 325) -> local GND merge -> main GND -->
+              <polyline points="720,357 720,385 790,385 790,325" fill="none" stroke="#64748b" stroke-width="2.4"/>
+              <polyline points="755,385 755,425 665,425 665,770" fill="none" stroke="#64748b" stroke-width="2.4"/>
+
+              <!-- Stage 2 R5 bottom (720, 707) -> (720, 770) and Q2A Source (790, 680) -> (790, 770) -->
+              <line x1="720" y1="707" x2="720" y2="770" stroke="#64748b" stroke-width="2.4"/>
+              <line x1="790" y1="680" x2="790" y2="770" stroke="#64748b" stroke-width="2.4"/>
+
+              <!-- DC-DC Boost GND (1020, 235 -> 980, 235 -> 980, 770) -->
+              <polyline points="1020,235 1020,260 980,260 980,770" fill="none" stroke="#64748b" stroke-width="2.5"/>
+              <!-- R10 Divider bottom (1015, 417 -> 1015, 435 -> 980, 435) -->
+              <polyline points="1015,417 1015,435 980,435" fill="none" stroke="#64748b" stroke-width="2.4"/>
+
+              <!-- Grove RFID GND (1175, 215 -> 1158, 215 -> 1158, 435 -> 980, 435) -->
+              <polyline points="1175,215 1158,215 1158,435 1015,435" fill="none" stroke="#64748b" stroke-width="2.4"/>
+
+              <!-- Optional C1 GND (1075, 622 -> 1075, 770) -->
+              <line x1="1075" y1="622" x2="1075" y2="770" stroke="#64748b" stroke-width="2.4"/>
+
+              <!-- SG90 Servo GND (1175, 582 -> 1145, 582 -> 1145, 770) -->
+              <polyline points="1175,582 1145,582 1145,770" fill="none" stroke="#64748b" stroke-width="2.6"/>
+
+              <!-- True GND T-Junction Dots -->
+              <circle class="jdot" cx="60" cy="372" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="60" cy="480" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="155" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="265" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="455" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="665" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="755" cy="385" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="720" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="790" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="980" cy="435" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="1015" cy="435" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="980" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="1075" cy="770" r="4" fill="#64748b"/>
+              <circle class="jdot" cx="1145" cy="770" r="4" fill="#64748b"/>
+
+              <!-- Standard Earth/GND Symbol -->
+              <g transform="translate(560, 770)">
+                <circle cx="0" cy="0" r="4.2" fill="#64748b"/>
+                <line x1="0" y1="0" x2="0" y2="14" stroke="#64748b" stroke-width="2.6"/>
+                <line x1="-15" y1="14" x2="15" y2="14" stroke="#64748b" stroke-width="2.6"/>
+                <line x1="-10" y1="20" x2="10" y2="20" stroke="#64748b" stroke-width="2.6"/>
+                <line x1="-5" y1="26" x2="5" y2="26" stroke="#64748b" stroke-width="2.6"/>
+                <text x="0" y="40" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="bold" class="mono">COMMON GND</text>
+              </g>
+            </g>
+
+            <!-- ===================================================================== -->
+            <!-- LAYER 2: COMPONENT BLOCKS, RESISTORS (R1-R11) & MOSFET SYMBOLS        -->
+            <!-- ===================================================================== -->
+
+            <!-- 1. 3.7V LiPo / 18650 BATTERY -->
+            <g class="comp-card" transform="translate(40, 58)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="110" height="104" rx="8" fill="#111827" stroke="#475569" stroke-width="1.5"/>
+              <rect x="0" y="0" width="110" height="22" rx="8" fill="#1e293b"/>
+              <text x="55" y="15" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="bold" class="mono">3.7V BATTERY</text>
+              <text x="55" y="42" text-anchor="middle" fill="#fdba74" font-size="10" font-weight="bold" class="mono">LiPo / 18650</text>
+              <text x="55" y="56" text-anchor="middle" fill="#94a3b8" font-size="8.5" class="mono">2000–3000mAh</text>
+              <text x="102" y="41" text-anchor="end" fill="#fb923c" font-size="10" font-weight="bold" class="mono">+</text>
+              <text x="102" y="86" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="bold" class="mono">−</text>
+              <rect x="106" y="32" width="8" height="10" rx="1.5" fill="#fb923c"/>
+              <rect x="106" y="77" width="8" height="10" rx="1.5" fill="#64748b"/>
+            </g>
+
+            <!-- 2. TP4056 CHARGER + PROTECTION MODULE -->
+            <g class="comp-card" transform="translate(185, 58)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="140" height="104" rx="8" fill="#111827" stroke="#38bdf8" stroke-width="1.5"/>
+              <rect x="0" y="0" width="140" height="22" rx="8" fill="#1e293b"/>
+              <text x="70" y="15" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-weight="bold" class="mono">TP4056 + DW01</text>
+              <text x="70" y="55" text-anchor="middle" fill="#cbd5e1" font-size="8.5" class="mono">USB-C Charge</text>
+              <text x="70" y="68" text-anchor="middle" fill="#94a3b8" font-size="8" class="mono">&amp; Cutoff Prot.</text>
+              <!-- Terminals -->
+              <rect x="-4" y="32" width="8" height="10" rx="1.5" fill="#fb923c"/>
+              <text x="8" y="41" fill="#fdba74" font-size="9" font-weight="bold" class="mono">B+</text>
+              <rect x="-4" y="77" width="8" height="10" rx="1.5" fill="#64748b"/>
+              <text x="8" y="86" fill="#94a3b8" font-size="9" font-weight="bold" class="mono">B-</text>
+              <rect x="136" y="32" width="8" height="10" rx="1.5" fill="#f97316"/>
+              <text x="131" y="41" text-anchor="end" fill="#fdba74" font-size="9" font-weight="bold" class="mono">OUT+</text>
+              <rect x="136" y="77" width="8" height="10" rx="1.5" fill="#64748b"/>
+              <text x="131" y="86" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="bold" class="mono">OUT-</text>
+            </g>
+
+            <!-- 3. SW_PWR MAIN SLIDE SWITCH -->
+            <g class="comp-card" transform="translate(355, 73)">
+              <rect x="0" y="0" width="80" height="44" rx="6" fill="#111827" stroke="#f97316" stroke-width="1.5"/>
+              <circle cx="18" cy="22" r="3.5" fill="#f97316"/>
+              <circle cx="62" cy="22" r="3.5" fill="#f97316"/>
+              <line x1="20" y1="21" x2="58" y2="11" stroke="#fdba74" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="40" y="38" text-anchor="middle" fill="#fdba74" font-size="8.5" font-weight="bold" class="mono">SW_PWR</text>
+              <text x="40" y="-6" text-anchor="middle" fill="#fb923c" font-size="8" font-weight="bold" class="mono">OFF FOR USB!</text>
+            </g>
+
+            <!-- 4. OVERHEAD 940nm IR SENSOR PAIR + R1 & R2 -->
+            <!-- R2: 10k Pull-up (220, 225 to 220, 267) -->
+            <g transform="translate(220, 225)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#f87171" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="-14" y="18" text-anchor="end" fill="#fecaca" font-size="9.5" font-weight="bold" class="mono">R2</text>
+              <text x="-14" y="30" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">10kΩ</text>
+            </g>
+
+            <!-- R1: 100 Ohm Series IR LED Resistor (272, 390 to 322, 390) -->
+            <g transform="translate(272, 390)">
+              <rect x="0" y="-9" width="50" height="18" rx="2" fill="#1e293b" stroke="#22d3ee" stroke-width="1.2"/>
+              <polyline points="5,0 12,-5 19,5 26,-5 33,5 40,-5 45,0" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="25" y="-14" text-anchor="middle" fill="#67e8f9" font-size="9.5" font-weight="bold" class="mono">R1: 100Ω</text>
+            </g>
+
+            <!-- Black 940nm Phototransistor Card (Collector=220,300; Emitter=220,365) -->
+            <g class="comp-card" transform="translate(155, 300)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="130" height="65" rx="7" fill="#111827" stroke="#22d3ee" stroke-width="1.4"/>
+              <circle cx="65" cy="32" r="16" fill="#090d16" stroke="#67e8f9" stroke-width="1.4"/>
+              <line x1="59" y1="22" x2="59" y2="42" stroke="#e2e8f0" stroke-width="2"/>
+              <line x1="59" y1="27" x2="65" y2="16" stroke="#22d3ee" stroke-width="1.8"/>
+              <line x1="59" y1="37" x2="65" y2="48" stroke="#94a3b8" stroke-width="1.8"/>
+              <text x="8" y="15" fill="#67e8f9" font-size="8.5" font-weight="bold" class="mono">C (Verify!*)</text>
+              <text x="8" y="57" fill="#94a3b8" font-size="8.5" class="mono">E (GND)</text>
+              <text x="123" y="30" text-anchor="end" fill="#e2e8f0" font-size="8.5" font-weight="bold" class="mono">940nm</text>
+              <text x="123" y="42" text-anchor="end" fill="#67e8f9" font-size="8" class="mono">BLACK RX</text>
+            </g>
+
+            <!-- Clear 940nm IR Emitter LED Card (Anode=115,415; Cathode=115,480) -->
+            <g class="comp-card" transform="translate(72, 415)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="130" height="65" rx="7" fill="#111827" stroke="#22d3ee" stroke-width="1.4"/>
+              <!-- LED Triangle -->
+              <polygon points="35,23 51,23 43,39" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/>
+              <line x1="34" y1="40" x2="52" y2="40" stroke="#e0f2fe" stroke-width="2"/>
+              <text x="60" y="24" fill="#67e8f9" font-size="8.5" font-weight="bold" class="mono">A+ (Long)</text>
+              <text x="60" y="38" fill="#e2e8f0" font-size="8.5" font-weight="bold" class="mono">CLEAR IR</text>
+              <text x="60" y="52" fill="#94a3b8" font-size="8.5" class="mono">K− (Short)</text>
+            </g>
+
+            <!-- 5. RTC WAKE BUTTONS + MATCHED EXTERNAL PULL-UPS R7 & R8 -->
+            <!-- R7: 10k Pull-up for BTN_LEARN (155, 585 to 155, 627) -->
+            <g transform="translate(155, 585)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#f87171" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="-13" y="18" text-anchor="end" fill="#fecaca" font-size="9" font-weight="bold" class="mono">R7</text>
+              <text x="-13" y="30" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">10kΩ</text>
+            </g>
+
+            <!-- R8: 10k Pull-up for BTN_OVERRIDE (265, 585 to 265, 627) -->
+            <g transform="translate(265, 585)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#f87171" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="-13" y="18" text-anchor="end" fill="#fecaca" font-size="9" font-weight="bold" class="mono">R8</text>
+              <text x="-13" y="30" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">10kΩ</text>
+            </g>
+
+            <!-- BTN_LEARN Switch (155, 665 to 155, 715) -->
+            <g class="comp-card" transform="translate(108, 665)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="94" height="50" rx="6" fill="#111827" stroke="#fb7185" stroke-width="1.4"/>
+              <circle cx="47" cy="11" r="3" fill="#fb7185"/>
+              <circle cx="47" cy="39" r="3" fill="#64748b"/>
+              <line x1="47" y1="11" x2="36" y2="34" stroke="#fda4af" stroke-width="2.2"/>
+              <text x="47" y="27" text-anchor="middle" fill="#ffe4e6" font-size="8.5" font-weight="bold" class="mono">BTN_LEARN</text>
+            </g>
+
+            <!-- BTN_OVERRIDE Switch (265, 665 to 265, 715) -->
+            <g class="comp-card" transform="translate(218, 665)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="94" height="50" rx="6" fill="#111827" stroke="#fb7185" stroke-width="1.4"/>
+              <circle cx="47" cy="11" r="3" fill="#fb7185"/>
+              <circle cx="47" cy="39" r="3" fill="#64748b"/>
+              <line x1="47" y1="11" x2="36" y2="34" stroke="#fda4af" stroke-width="2.2"/>
+              <text x="47" y="27" text-anchor="middle" fill="#ffe4e6" font-size="8" font-weight="bold" class="mono">BTN_OVR</text>
+            </g>
+
+            <!-- 6. ESP32-C3 SUPERMINI / MINI (x=480..690, y=185..650) -->
+            <g class="comp-card" transform="translate(480, 185)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="210" height="465" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+              <!-- USB-C Connector Graphic -->
+              <rect x="73" y="-8" width="64" height="18" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+              <text x="105" y="4" text-anchor="middle" fill="#e2e8f0" font-size="8" font-weight="bold" class="mono">USB-C</text>
+
+              <!-- Header Title -->
+              <rect x="20" y="18" width="170" height="46" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+              <text x="105" y="37" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="bold" class="mono">ESP32-C3 MINI</text>
+              <text x="105" y="53" text-anchor="middle" fill="#38bdf8" font-size="9" class="mono">RISC-V • 0.42" OLED Ready</text>
+
+              <!-- LEFT PINS -->
+              <!-- 5V (VIN) at y=260 => local y=75 -->
+              <g transform="translate(0, 75)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#f97316"/>
+                <text x="12" y="4" fill="#fdba74" font-size="10.5" font-weight="bold" class="mono">5V (VIN)</text>
+                <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">VBAT → Onboard LDO</text>
+              </g>
+
+              <!-- 3V3 Out at y=300 => local y=115 -->
+              <g transform="translate(0, 115)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#f87171"/>
+                <text x="12" y="4" fill="#fecaca" font-size="10.5" font-weight="bold" class="mono">3V3 (OUT)</text>
+                <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">Pull-ups R2, R7, R8</text>
+              </g>
+
+              <!-- GPIO 0 (ADC1_CH0) at y=345 => local y=160 -->
+              <g transform="translate(0, 160)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#22d3ee"/>
+                <text x="12" y="4" fill="#67e8f9" font-size="10.5" font-weight="bold" class="mono">GPIO 0</text>
+                <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">ADC1_CH0 (IR Sense)</text>
+              </g>
+
+              <!-- GPIO 21 (IR LED) at y=390 => local y=205 -->
+              <g transform="translate(0, 205)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#22d3ee"/>
+                <text x="12" y="4" fill="#67e8f9" font-size="10.5" font-weight="bold" class="mono">GPIO 21</text>
+                <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">IR_LED Pulse Out</text>
+              </g>
+
+              <!-- GPIO 3 (BTN_LEARN) at y=445 => local y=260 -->
+              <g transform="translate(0, 260)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#fb7185"/>
+                <text x="12" y="4" fill="#fda4af" font-size="10.5" font-weight="bold" class="mono">GPIO 3</text>
+                <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">RTC Wake • LEARN</text>
+              </g>
+
+              <!-- GPIO 4 (BTN_OVERRIDE) at y=490 => local y=305 -->
+              <g transform="translate(0, 305)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#fb7185"/>
+                <text x="12" y="4" fill="#fda4af" font-size="10.5" font-weight="bold" class="mono">GPIO 4</text>
+                <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">RTC Wake • OVERRIDE</text>
+              </g>
+
+              <!-- Reserved OLED Pins GPIO 5 & GPIO 6 -->
+              <g transform="translate(10, 345)">
+                <rect x="0" y="0" width="190" height="44" rx="5" fill="#090e1a" stroke="#334155" stroke-dasharray="3 2"/>
+                <text x="95" y="17" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="bold" class="mono">GPIO 5 (SDA) &amp; GPIO 6 (SCL)</text>
+                <text x="95" y="32" text-anchor="middle" fill="#64748b" font-size="8" class="mono">Reserved / Free (0.42" OLED I2C)</text>
+              </g>
+
+              <!-- GND at y=610 => local y=425 -->
+              <g transform="translate(0, 425)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#64748b"/>
+                <text x="12" y="4" fill="#cbd5e1" font-size="10.5" font-weight="bold" class="mono">GND</text>
+              </g>
+
+              <!-- RIGHT PINS -->
+              <!-- GPIO 7 (BOOST_RFID_EN) at y=290 => local y=105 -->
+              <g transform="translate(210, 105)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#c084fc"/>
+                <text x="-12" y="4" text-anchor="end" fill="#e9d5ff" font-size="10.5" font-weight="bold" class="mono">GPIO 7</text>
+                <text x="-12" y="15" text-anchor="end" fill="#94a3b8" font-size="8" class="mono">BOOST_RFID_EN (Hi=ON)</text>
+              </g>
+
+              <!-- GPIO 20 (RFID_RX) at y=355 => local y=170 -->
+              <g transform="translate(210, 170)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#10b981"/>
+                <text x="-12" y="4" text-anchor="end" fill="#6ee7b7" font-size="10.5" font-weight="bold" class="mono">GPIO 20</text>
+                <text x="-12" y="15" text-anchor="end" fill="#94a3b8" font-size="8" class="mono">UART0 RX (9600, 3.0V)</text>
+              </g>
+
+              <!-- GPIO 1 (SERVO_PWM) at y=495 => local y=310 -->
+              <g transform="translate(210, 310)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#f472b6"/>
+                <text x="-12" y="4" text-anchor="end" fill="#fbcfe8" font-size="10.5" font-weight="bold" class="mono">GPIO 1</text>
+                <text x="-12" y="15" text-anchor="end" fill="#94a3b8" font-size="8" class="mono">SERVO_PWM (Drive LOW!)</text>
+              </g>
+
+              <!-- GPIO 10 (SERVO_EN) at y=560 => local y=375 -->
+              <g transform="translate(210, 375)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#c084fc"/>
+                <text x="-12" y="4" text-anchor="end" fill="#e9d5ff" font-size="10.5" font-weight="bold" class="mono">GPIO 10</text>
+                <text x="-12" y="15" text-anchor="end" fill="#94a3b8" font-size="8" class="mono">SERVO_EN (Hi=ON)</text>
+              </g>
+            </g>
+
+            <!-- 7. STAGE 1 N/P HIGH-SIDE DRIVER (Q1A AO3400 + Q1B SI2301 + R3 + R4) -->
+            <!-- R4: 47k Pull-up to VBAT (760, 120 to 760, 162) -->
+            <g transform="translate(760, 120)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#f97316" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="-13" y="17" text-anchor="end" fill="#fdba74" font-size="9" font-weight="bold" class="mono">R4</text>
+              <text x="-13" y="29" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">47kΩ</text>
+            </g>
+
+            <!-- Q1B: SI2301 P-MOSFET (Gate=820,195; Source=840,145; Drain=895,175) -->
+            <g class="comp-card" transform="translate(820, 145)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="75" height="68" rx="7" fill="#111827" stroke="#fbbf24" stroke-width="1.6"/>
+              <text x="37" y="14" text-anchor="middle" fill="#fde68a" font-size="8.5" font-weight="bold" class="mono">Q1B SI2301</text>
+              <text x="37" y="25" text-anchor="middle" fill="#94a3b8" font-size="7.5" class="mono">P-Ch High-Side</text>
+              <!-- Pin Markers -->
+              <rect x="16" y="-4" width="8" height="8" rx="1.5" fill="#f97316"/>
+              <text x="28" y="38" fill="#fdba74" font-size="8.5" font-weight="bold" class="mono">S(2)</text>
+              <rect x="-4" y="46" width="8" height="8" rx="1.5" fill="#e879f9"/>
+              <text x="8" y="54" fill="#f5d0fe" font-size="8.5" font-weight="bold" class="mono">G(1)</text>
+              <rect x="71" y="26" width="8" height="8" rx="1.5" fill="#fbbf24"/>
+              <text x="68" y="43" text-anchor="end" fill="#fde68a" font-size="8.5" font-weight="bold" class="mono">D(3)</text>
+            </g>
+
+            <!-- Q1A: AO3400 N-MOSFET (Gate=755,290; Drain=790,255; Source=790,325) -->
+            <g class="comp-card" transform="translate(755, 255)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="78" height="70" rx="7" fill="#111827" stroke="#c084fc" stroke-width="1.6"/>
+              <text x="39" y="27" text-anchor="middle" fill="#e9d5ff" font-size="8.5" font-weight="bold" class="mono">Q1A AO3400</text>
+              <text x="39" y="38" text-anchor="middle" fill="#94a3b8" font-size="7.5" class="mono">N-Ch Driver</text>
+              <!-- Pin Markers -->
+              <rect x="31" y="-4" width="8" height="8" rx="1.5" fill="#e879f9"/>
+              <text x="43" y="13" fill="#f5d0fe" font-size="8.5" font-weight="bold" class="mono">D(3)</text>
+              <rect x="-4" y="31" width="8" height="8" rx="1.5" fill="#c084fc"/>
+              <text x="7" y="52" fill="#d8b4fe" font-size="8.5" font-weight="bold" class="mono">G(1)</text>
+              <rect x="31" y="66" width="8" height="8" rx="1.5" fill="#64748b"/>
+              <text x="43" y="63" fill="#cbd5e1" font-size="8.5" font-weight="bold" class="mono">S(2)</text>
+            </g>
+
+            <!-- R3: 100k Pull-down to GND (720, 315 to 720, 357) -->
+            <g transform="translate(720, 315)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="-13" y="18" text-anchor="end" fill="#e9d5ff" font-size="9" font-weight="bold" class="mono">R3</text>
+              <text x="-13" y="30" text-anchor="end" fill="#94a3b8" font-size="8" class="mono">100kΩ</text>
+            </g>
+
+            <!-- 8. DC-DC 5.00V BOOST CONVERTER MODULE (VIN+=945,175; VOUT+=1095,175; GND=1020,235) -->
+            <g class="comp-card" transform="translate(945, 130)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="150" height="105" rx="8" fill="#111827" stroke="#f59e0b" stroke-width="1.8"/>
+              <rect x="0" y="0" width="150" height="22" rx="8" fill="#1e293b"/>
+              <text x="75" y="15" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="bold" class="mono">DC-DC 5V BOOST</text>
+              <text x="75" y="42" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="bold" class="mono">SET TO 5.00V!</text>
+              <text x="75" y="56" text-anchor="middle" fill="#94a3b8" font-size="8" class="mono">0 µA Sleep Drain</text>
+              <text x="75" y="68" text-anchor="middle" fill="#94a3b8" font-size="8" class="mono">(Killed by Q1B)</text>
+              <!-- Terminals -->
+              <rect x="-4" y="40" width="8" height="10" rx="1.5" fill="#fbbf24"/>
+              <text x="8" y="49" fill="#fde68a" font-size="8.5" font-weight="bold" class="mono">VIN+</text>
+              <rect x="146" y="40" width="8" height="10" rx="1.5" fill="#f59e0b"/>
+              <text x="142" y="49" text-anchor="end" fill="#fde68a" font-size="8.5" font-weight="bold" class="mono">5V+</text>
+              <rect x="71" y="101" width="8" height="8" rx="1.5" fill="#64748b"/>
+              <text x="75" y="96" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="bold" class="mono">GND</text>
+            </g>
+
+            <!-- 9. UART 5V -> 3.00V LEVEL SHIFTER (R9 = 2.2k, R10 = 3.3k) -->
+            <!-- R9: 2.2k Series (1055, 355 to 1105, 355) -->
+            <g transform="translate(1055, 355)">
+              <rect x="0" y="-9" width="50" height="18" rx="2" fill="#1e293b" stroke="#34d399" stroke-width="1.2"/>
+              <polyline points="5,0 12,-5 19,5 26,-5 33,5 40,-5 45,0" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="25" y="-14" text-anchor="middle" fill="#6ee7b7" font-size="9" font-weight="bold" class="mono">R9: 2.2kΩ</text>
+            </g>
+
+            <!-- R10: 3.3k to GND (1015, 375 to 1015, 417) -->
+            <g transform="translate(1015, 375)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#10b981" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="14" y="18" fill="#6ee7b7" font-size="9" font-weight="bold" class="mono">R10</text>
+              <text x="14" y="30" fill="#94a3b8" font-size="8.5" class="mono">3.3kΩ</text>
+            </g>
+
+            <!-- 10. STAGE 2 N/P HIGH-SIDE DRIVER FOR SERVO (Q2A AO3400 + Q2B SI2301 + R5 + R6) -->
+            <!-- R6: 47k Pull-up to +5.0V (760, 485 to 760, 527) -->
+            <g transform="translate(760, 485)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="-13" y="17" text-anchor="end" fill="#fde68a" font-size="9" font-weight="bold" class="mono">R6</text>
+              <text x="-13" y="29" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">47kΩ</text>
+            </g>
+
+            <!-- Q2B: SI2301 P-MOSFET (Gate=820,560; Source=840,510; Drain=895,540) -->
+            <g class="comp-card" transform="translate(820, 510)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="75" height="68" rx="7" fill="#111827" stroke="#ea580c" stroke-width="1.6"/>
+              <text x="37" y="14" text-anchor="middle" fill="#fdba74" font-size="8.5" font-weight="bold" class="mono">Q2B SI2301</text>
+              <text x="37" y="25" text-anchor="middle" fill="#94a3b8" font-size="7.5" class="mono">5V Servo Gate</text>
+              <rect x="16" y="-4" width="8" height="8" rx="1.5" fill="#f59e0b"/>
+              <text x="28" y="38" fill="#fde68a" font-size="8.5" font-weight="bold" class="mono">S(2)</text>
+              <rect x="-4" y="46" width="8" height="8" rx="1.5" fill="#e879f9"/>
+              <text x="8" y="54" fill="#f5d0fe" font-size="8.5" font-weight="bold" class="mono">G(1)</text>
+              <rect x="71" y="26" width="8" height="8" rx="1.5" fill="#ea580c"/>
+              <text x="68" y="43" text-anchor="end" fill="#fdba74" font-size="8.5" font-weight="bold" class="mono">D(3)</text>
+            </g>
+
+            <!-- Q2A: AO3400 N-MOSFET (Gate=755,645; Drain=790,610; Source=790,680) -->
+            <g class="comp-card" transform="translate(755, 610)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="78" height="70" rx="7" fill="#111827" stroke="#c084fc" stroke-width="1.6"/>
+              <text x="39" y="27" text-anchor="middle" fill="#e9d5ff" font-size="8.5" font-weight="bold" class="mono">Q2A AO3400</text>
+              <text x="39" y="38" text-anchor="middle" fill="#94a3b8" font-size="7.5" class="mono">N-Ch Driver</text>
+              <rect x="31" y="-4" width="8" height="8" rx="1.5" fill="#e879f9"/>
+              <text x="43" y="13" fill="#f5d0fe" font-size="8.5" font-weight="bold" class="mono">D(3)</text>
+              <rect x="-4" y="31" width="8" height="8" rx="1.5" fill="#c084fc"/>
+              <text x="7" y="52" fill="#d8b4fe" font-size="8.5" font-weight="bold" class="mono">G(1)</text>
+              <rect x="31" y="66" width="8" height="8" rx="1.5" fill="#64748b"/>
+              <text x="43" y="63" fill="#cbd5e1" font-size="8.5" font-weight="bold" class="mono">S(2)</text>
+            </g>
+
+            <!-- R5: 100k Pull-down to GND (720, 665 to 720, 707) -->
+            <g transform="translate(720, 665)">
+              <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.2"/>
+              <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="-13" y="18" text-anchor="end" fill="#e9d5ff" font-size="9" font-weight="bold" class="mono">R5</text>
+              <text x="-13" y="30" text-anchor="end" fill="#94a3b8" font-size="8" class="mono">100kΩ</text>
+            </g>
+
+            <!-- 11. R11 (1k Anti-Backfeed) & C1 (Optional 100-220uF Cap) -->
+            <!-- R11: 1k Series PWM Protection (920, 625 to 970, 625) -->
+            <g transform="translate(920, 625)">
+              <rect x="0" y="-9" width="50" height="18" rx="2" fill="#1e293b" stroke="#f472b6" stroke-width="1.2"/>
+              <polyline points="5,0 12,-5 19,5 26,-5 33,5 40,-5 45,0" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="25" y="-14" text-anchor="middle" fill="#fbcfe8" font-size="9" font-weight="bold" class="mono">R11: 1kΩ</text>
+              <text x="25" y="21" text-anchor="middle" fill="#94a3b8" font-size="8" class="mono">Anti-Backfeed</text>
+            </g>
+
+            <!-- C1: Optional 100-220uF Electrolytic Cap (1075, 580 to 1075, 622) -->
+            <g transform="translate(1075, 580)">
+              <line x1="0" y1="0" x2="0" y2="16" stroke="#ea580c" stroke-width="2.5"/>
+              <line x1="-13" y1="16" x2="13" y2="16" stroke="#ea580c" stroke-width="3"/>
+              <path d="M -13 25 Q 0 19 13 25" fill="none" stroke="#94a3b8" stroke-width="3"/>
+              <line x1="0" y1="23" x2="0" y2="42" stroke="#64748b" stroke-width="2.5"/>
+              <text x="-17" y="13" text-anchor="end" fill="#fdba74" font-size="9" font-weight="bold" class="mono">C1+</text>
+              <text x="16" y="18" fill="#fdba74" font-size="8.5" font-weight="bold" class="mono">100–220µF</text>
+              <text x="16" y="29" fill="#94a3b8" font-size="8" class="mono">(Optional)</text>
+            </g>
+
+            <!-- 12. SEEED GROVE 125kHz RFID READER (5.0V) (x=1175, y=135) -->
+            <g class="comp-card" transform="translate(1175, 135)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="215" height="175" rx="10" fill="#111827" stroke="#f59e0b" stroke-width="2"/>
+              <rect x="0" y="0" width="215" height="25" rx="10" fill="#1e293b"/>
+              <text x="107" y="16" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold" class="mono">GROVE 125kHz RFID (5V)</text>
+
+              <!-- VCC at y=175 => local y=40 -->
+              <g transform="translate(0, 40)">
+                <rect x="-5" y="-6" width="10" height="12" rx="2" fill="#f59e0b"/>
+                <text x="10" y="4" fill="#fde68a" font-size="9.5" font-weight="bold" class="mono">VCC (Red • 5.0V)</text>
+              </g>
+              <!-- GND at y=215 => local y=80 -->
+              <g transform="translate(0, 80)">
+                <rect x="-5" y="-6" width="10" height="12" rx="2" fill="#64748b"/>
+                <text x="10" y="4" fill="#cbd5e1" font-size="9.5" font-weight="bold" class="mono">GND (Black)</text>
+              </g>
+              <!-- TX at y=255 => local y=120 -->
+              <g transform="translate(0, 120)">
+                <rect x="-5" y="-6" width="10" height="12" rx="2" fill="#34d399"/>
+                <text x="10" y="4" fill="#6ee7b7" font-size="9.5" font-weight="bold" class="mono">TX (Yel • 5V Out)</text>
+              </g>
+              <!-- White NC -->
+              <text x="10" y="152" fill="#64748b" font-size="8.5" class="mono">RX (Wht): NC • Jmp=UART</text>
+
+              <!-- External Coil Graphic -->
+              <rect x="135" y="40" width="68" height="100" rx="10" fill="#090d16" stroke="#d97706" stroke-width="2.5"/>
+              <rect x="141" y="46" width="56" height="88" rx="7" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <text x="169" y="86" text-anchor="middle" fill="#fde68a" font-size="8.5" font-weight="bold" class="mono">125kHz</text>
+              <text x="169" y="99" text-anchor="middle" fill="#94a3b8" font-size="8" class="mono">COIL</text>
+            </g>
+
+            <!-- 13. SG90 MICRO-SERVO LATCH (5.0V) (x=1175, y=500) -->
+            <g class="comp-card" transform="translate(1175, 500)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="215" height="160" rx="10" fill="#111827" stroke="#ea580c" stroke-width="2"/>
+              <rect x="0" y="0" width="215" height="25" rx="10" fill="#1e293b"/>
+              <text x="107" y="16" text-anchor="middle" fill="#fdba74" font-size="10" font-weight="bold" class="mono">SG90 SERVO LATCH (5V)</text>
+
+              <!-- VCC at y=540 => local y=40 -->
+              <g transform="translate(0, 40)">
+                <rect x="-5" y="-6" width="10" height="12" rx="2" fill="#ea580c"/>
+                <text x="10" y="4" fill="#fdba74" font-size="9.5" font-weight="bold" class="mono">VCC (Red • 5.0V)</text>
+              </g>
+              <!-- GND at y=582 => local y=82 -->
+              <g transform="translate(0, 82)">
+                <rect x="-5" y="-6" width="10" height="12" rx="2" fill="#64748b"/>
+                <text x="10" y="4" fill="#cbd5e1" font-size="9.5" font-weight="bold" class="mono">GND (Brown)</text>
+              </g>
+              <!-- PWM at y=625 => local y=125 -->
+              <g transform="translate(0, 125)">
+                <rect x="-5" y="-6" width="10" height="12" rx="2" fill="#f472b6"/>
+                <text x="10" y="4" fill="#fbcfe8" font-size="9.5" font-weight="bold" class="mono">PWM (Orange)</text>
+              </g>
+
+              <!-- Horn Graphic -->
+              <g transform="translate(168, 92)">
+                <circle cx="0" cy="0" r="22" fill="#0f172a" stroke="#ea580c" stroke-width="1.8"/>
+                <rect x="-5" y="-34" width="10" height="38" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" transform="rotate(32)"/>
+                <circle cx="0" cy="0" r="4" fill="#ea580c"/>
+              </g>
+            </g>
+
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Engineering Reference Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- 1. SOT-23 Pinout Reference Card (3 cols) -->
+      <div class="lg:col-span-3 bg-slate-900/95 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-white">SOT-23 Top-View Pinout</h2>
+            <span class="px-2 py-0.5 text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 rounded mono">IDENTICAL FOOTPRINT</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">Both <strong class="text-purple-300">AO3400 (N-Ch)</strong> and <strong class="text-amber-300">SI2301 (P-Ch)</strong> share the exact same physical SOT-23 pin numbering:</p>
+
+          <!-- Visual SOT-23 SVG Diagram -->
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 my-2">
+            <svg viewBox="0 0 240 155" class="w-full h-auto">
+              <!-- Pin 3 Drain Top -->
+              <rect x="106" y="22" width="28" height="22" rx="2" fill="#f59e0b"/>
+              <text x="120" y="15" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold" class="mono">PIN 3: DRAIN (D)</text>
+              <!-- Body -->
+              <rect x="65" y="44" width="110" height="62" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+              <text x="120" y="71" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold" class="mono">AO3400 / SI2301</text>
+              <text x="120" y="88" text-anchor="middle" fill="#94a3b8" font-size="9.5" class="mono">Mark: A09T / A1SHB</text>
+              <!-- Pin 1 Gate Bottom Left -->
+              <rect x="78" y="106" width="24" height="22" rx="2" fill="#c084fc"/>
+              <text x="64" y="144" text-anchor="middle" fill="#e9d5ff" font-size="10.5" font-weight="bold" class="mono">1: GATE (G)</text>
+              <!-- Pin 2 Source Bottom Right -->
+              <rect x="138" y="106" width="24" height="22" rx="2" fill="#ef4444"/>
+              <text x="176" y="144" text-anchor="middle" fill="#fca5a5" font-size="10.5" font-weight="bold" class="mono">2: SOURCE (S)</text>
+            </svg>
+          </div>
+
+          <div class="space-y-2 text-xs text-slate-300 mt-3">
+            <div class="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800">
+              <strong class="text-purple-300 mono">AO3400 (Q1A, Q2A — N-Ch):</strong>
+              <div class="text-slate-400 mt-0.5">Pin 2 (S) → <strong>GND</strong> • Pin 1 (G) → ESP32 GPIO • Pin 3 (D) → Pulls SI2301 Gate LOW.</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800">
+              <strong class="text-amber-300 mono">SI2301 (Q1B, Q2B — P-Ch):</strong>
+              <div class="text-slate-400 mt-0.5">Pin 2 (S) → <strong>Supply In</strong> (VBAT or +5V) • Pin 3 (D) → <strong>Switched Load Out</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Complete BOM & ESP32-C3 Pin Mapping Table (5 cols) -->
+      <div class="lg:col-span-5 bg-slate-900/95 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-white">Complete BOM &amp; ESP32-C3 Pin Map</h2>
+          <span class="text-xs text-sky-400 mono">R1–R11 • Q1A/B • Q2A/B</span>
+        </div>
+        <div class="overflow-x-auto max-h-[370px] overflow-y-auto pr-1">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-900">
+              <tr class="border-b border-slate-800 text-slate-400 mono">
+                <th class="py-2 px-2">Ref / Part</th>
+                <th class="py-2 px-2">Value / Spec</th>
+                <th class="py-2 px-2">Circuit Connection</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr>
+                <td class="py-2 px-2 font-semibold text-sky-300 mono">ESP32-C3</td>
+                <td class="py-2 px-2">C3 Mini / OLED</td>
+                <td class="py-2 px-2 mono text-[11px]">5V(VIN)←VBAT, 3V3→Pull-ups, GPIO 5/6 Free</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-orange-300 mono">TP4056 + SW</td>
+                <td class="py-2 px-2">1A LiPo + DW01</td>
+                <td class="py-2 px-2">B+/B- to Cell; OUT+ via <code class="mono text-orange-300">SW_PWR</code> to VBAT</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-amber-300 mono">5V Boost</td>
+                <td class="py-2 px-2">DC-DC Step-Up</td>
+                <td class="py-2 px-2">VIN+←Q1B Drain; VOUT+ set to <strong>5.00V</strong></td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-purple-300 mono">Q1A, Q2A</td>
+                <td class="py-2 px-2">AO3400 (N-MOS)</td>
+                <td class="py-2 px-2">G←GPIO 7 / GPIO 10; S→GND; D→Q1B/Q2B Gate</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-amber-300 mono">Q1B, Q2B</td>
+                <td class="py-2 px-2">SI2301 (P-MOS)</td>
+                <td class="py-2 px-2">Q1B switches VBAT→Boost; Q2B switches 5V→Servo</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-cyan-300 mono">R1, R2</td>
+                <td class="py-2 px-2">100Ω, 10kΩ</td>
+                <td class="py-2 px-2">R1: GPIO 21→IR LED; R2: 3V3→GPIO 0 (ADC)</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-purple-300 mono">R3, R5</td>
+                <td class="py-2 px-2">100kΩ (×2)</td>
+                <td class="py-2 px-2">Gate pull-downs to GND on Q1A (GPIO 7) &amp; Q2A (GPIO 10)</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-orange-300 mono">R4, R6</td>
+                <td class="py-2 px-2">47kΩ (×2)</td>
+                <td class="py-2 px-2">P-FET Gate pull-ups: R4→VBAT, R6→+5.0V Boost</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-rose-300 mono">R7, R8</td>
+                <td class="py-2 px-2">10kΩ (×2)</td>
+                <td class="py-2 px-2">External RTC wake pull-ups to 3V3 on GPIO 3 &amp; GPIO 4</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-emerald-300 mono">R9, R10</td>
+                <td class="py-2 px-2">2.2kΩ, 3.3kΩ</td>
+                <td class="py-2 px-2">5V→3.00V divider: Grove TX→R9→GPIO 20 + R10→GND</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-pink-300 mono">R11</td>
+                <td class="py-2 px-2">1kΩ</td>
+                <td class="py-2 px-2">Series anti-backfeed: GPIO 1 → SG90 PWM</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-semibold text-slate-400 mono">C1 (Opt.)</td>
+                <td class="py-2 px-2">100–220µF ≥6.3V</td>
+                <td class="py-2 px-2">Optional smoothing across SG90 5V &amp; GND</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. Pre-Flight Bench Checklist (4 cols) -->
+      <div class="lg:col-span-4 bg-slate-900/95 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-white">Pre-Flight Bench Checklist</h2>
+            <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded mono">READ BEFORE POWER-ON</span>
+          </div>
+
+          <ul class="space-y-3 text-xs text-slate-300">
+            <li class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold mono text-xs mt-0.5">A</span>
+              <div>
+                <strong class="text-white">Pre-Adjust DC-DC Boost to 5.00V First:</strong> Before wiring the Grove RFID reader or SG90 servo, power the boost module alone and dial its trimpot to <strong class="text-amber-300 mono">5.00V</strong>. Many adjustable boost boards ship set to 9V–12V out of the bag!
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold mono text-xs mt-0.5">B</span>
+              <div>
+                <strong class="text-white">Verify Black Phototransistor Polarity:</strong> Unlike clear LEDs, many 5mm black PT334-style phototransistors put the <strong class="text-cyan-300">Collector (+) on the SHORT leg (flat rim)</strong> and Emitter (−) on the LONG leg. Test on a breadboard with 3.3V + 10kΩ + multimeter while shining a phone camera/remote IR light before soldering.
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-300 font-bold mono text-xs mt-0.5">C</span>
+              <div>
+                <strong class="text-white">Drive GPIO 1 LOW Before Cutting Servo Power:</strong> After moving the latch, detach LEDC PWM, call <code class="mono text-pink-300">digitalWrite(1, LOW)</code>, and <em>then</em> set <code class="mono text-purple-300">GPIO 10 LOW</code> (`SERVO_EN` off) so zero current leaks through R11 into the unpowered servo.
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 font-bold mono text-xs mt-0.5">D</span>
+              <div>
+                <strong class="text-white">Flip <code class="mono">SW_PWR</code> OFF Before Flashing USB:</strong> Because VBAT feeds the ESP32-C3 Mini <code class="mono">5V (VIN)</code> pin, always switch <code class="mono text-orange-300">SW_PWR</code> OFF before plugging USB-C into the ESP32-C3 so USB 5V cannot backfeed into the LiPo cell. (Charging happens via the TP4056 USB port).
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs mono text-slate-400">
+          <span>DEEP SLEEP: ~20–35 µA</span>
+          <span class="text-emerald-400 font-semibold">ZERO 5V BOOST LEAKAGE</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Interactive Net Selection & Zoom Script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const svg = document.getElementById('schematic-svg');
+      const netGroups = document.querySelectorAll('.net-group');
+      const buttons = document.querySelectorAll('.net-btn');
+      const inspectorText = document.getElementById('inspector-text');
+      const zoomContainer = document.getElementById('zoom-container');
+      const zoomLabel = document.getElementById('zoom-label');
+
+      let currentZoom = 1.0;
+
+      const defaultSummary = '<strong class="text-white">All Nets Active:</strong> Stage 1 (Q1A+Q1B) completely disconnects VBAT from the DC-DC 5V Boost converter during deep sleep (0 µA boost idle drain). Stage 2 (Q2A+Q2B) independently gates +5.0V to the SG90 servo after tag verification.';
+
+      function selectNet(netName) {
+        buttons.forEach(btn => {
+          if (btn.dataset.net === netName) {
+            btn.classList.add('ring-2', 'ring-white/60');
+          } else {
+            btn.classList.remove('ring-2', 'ring-white/60');
+          }
+        });
+
+        if (netName === 'all') {
+          svg.classList.remove('has-selection');
+          netGroups.forEach(g => g.classList.remove('active'));
+          inspectorText.innerHTML = defaultSummary;
+          return;
+        }
+
+        svg.classList.add('has-selection');
+        let matchedDesc = '';
+        netGroups.forEach(g => {
+          if (g.dataset.net === netName) {
+            g.classList.add('active');
+            matchedDesc = g.dataset.desc;
+          } else {
+            g.classList.remove('active');
+          }
+        });
+
+        if (matchedDesc) {
+          const idx = matchedDesc.indexOf(':');
+          if (idx !== -1) {
+            const title = matchedDesc.slice(0, idx);
+            const body = matchedDesc.slice(idx + 1);
+            inspectorText.innerHTML = `<strong class="text-sky-300">${title}:</strong>${body}`;
+          } else {
+            inspectorText.textContent = matchedDesc;
+          }
+        }
+      }
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => selectNet(btn.dataset.net));
+      });
+
+      netGroups.forEach(group => {
+        group.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isAlreadyActive = group.classList.contains('active') && svg.classList.contains('has-selection');
+          selectNet(isAlreadyActive ? 'all' : group.dataset.net);
+        });
+      });
+
+      svg.addEventListener('click', () => selectNet('all'));
+
+      // Zoom controls
+      function applyZoom(val) {
+        currentZoom = Math.min(1.6, Math.max(0.75, Number(val.toFixed(2))));
+        zoomContainer.style.width = `${currentZoom * 100}%`;
+        zoomLabel.textContent = `${Math.round(currentZoom * 100)}%`;
+      }
+
+      document.getElementById('zoom-in').addEventListener('click', () => applyZoom(currentZoom + 0.15));
+      document.getElementById('zoom-out').addEventListener('click', () => applyZoom(currentZoom - 0.15));
+      document.getElementById('zoom-reset').addEventListener('click', () => applyZoom(1.0));
+    });
+  </script>
+</body>
+</html>
