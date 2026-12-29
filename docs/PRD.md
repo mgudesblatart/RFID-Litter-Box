@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD): DIY RFID Cat Litter Box Latch
 
-**Status:** Draft v1.0  
-**Hardware Baseline:** Rev 2.0 ([rfid_cat_litter_box_controller_rev_2_5v_boost_n_p_high_side_drivers.html](rfid_cat_litter_box_controller_rev_2_5v_boost_n_p_high_side_drivers.html)) + Rev 2.1 Green Status LED addition  
-**Context Reference:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)  
+**Status:** Draft v1.0
+**Hardware Baseline:** Rev 2.0 ([rfid_cat_litter_box_controller_rev_2_5v_boost_n_p_high_side_drivers.html](rfid_cat_litter_box_controller_rev_2_5v_boost_n_p_high_side_drivers.html)) + Rev 2.1 Green Status LED addition
+**Context Reference:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
 **Target Framework:** PlatformIO / Arduino-ESP32 (`-std=c++14`, native Unity unit-test suite)
 
 ---
@@ -43,8 +43,10 @@ Build a battery-powered, RFID-gated cat litter box latch that prevents an unauth
 | `OLED_SDA` | `GPIO 5` | Reserved / I2C SDA | Unconnected in production; used only when `ENABLE_OLED_DEBUG` is enabled. |
 | `OLED_SCL` | `GPIO 6` | Reserved / I2C SCL | Unconnected in production; used only when `ENABLE_OLED_DEBUG` is enabled. |
 | `BOOST_RFID_EN` | `GPIO 7` | Digital Out (`HIGH`=ON) | Stage 1 N/P high-side driver (`Q1A` AO3400 + `R3` 100 kΩ pull-down → `Q1B` SI2301 + `R4` 47 kΩ pull-up to `VBAT`). Switches `VBAT` upstream of DC-DC 5.00 V Boost + Grove 125 kHz RFID. |
+| `BOOST_RFID_EN` | `GPIO 7` | Digital Out (`HIGH`=ON) | Stage 1 N/P high-side driver (`Q1A` AO3400 + `R3` 100 kΩ pull-down → `Q1B` SI2301 + `R4` 100 kΩ pull-up to `VBAT`). Switches `VBAT` upstream of DC-DC 5.00 V Boost + Grove 125 kHz RFID. |
 | `STATUS_LED` | `GPIO 8` *(recommended)* | Digital Out (**Active-LOW**) | **Rev 2.1 addition:** External Green LED wired **active-LOW** (`+3.3V` → `R12` 330–470 Ω → Green LED → `GPIO 8`). See §2.3 for strapping rationale & `GPIO 2` alternative. |
 | `SERVO_EN` | `GPIO 10` | Digital Out (`HIGH`=ON) | Stage 2 N/P high-side driver (`Q2A` AO3400 + `R5` 100 kΩ pull-down → `Q2B` SI2301 + `R6` 47 kΩ pull-up to `+5.00V`). Switches regulated `+5.00V` to SG90 servo (`C1` 100–220 µF optional). |
+| `SERVO_EN` | `GPIO 10` | Digital Out (`HIGH`=ON) | Stage 2 N/P high-side driver (`Q2A` AO3400 + `R5` 100 kΩ pull-down → `Q2B` SI2301 + `R6` 100 kΩ pull-up to `+5.00V`). Switches regulated `+5.00V` to SG90 servo (`C1` 220 µF 10 V optional). |
 | `RFID_RX` | `GPIO 20` | UART RX (`9600 8N1`) | Grove RFID 5 V TX via `R9` (2.2 kΩ) / `R10` (3.3 kΩ to GND) divider → `3.00V`. Bind to `HardwareSerial(1)` (`rx=20, tx=-1`) so UART never touches `GPIO 21`; keep debug `Serial` on native USB-CDC. |
 | `IR_LED_DRV` | `GPIO 21` | Digital Out (`HIGH`=ON) | Via `R1` (100 Ω, ~20 mA) to Clear 940 nm IR LED anode; cathode→GND. Pulsed for ~100 µs only during proximity reads. |
 

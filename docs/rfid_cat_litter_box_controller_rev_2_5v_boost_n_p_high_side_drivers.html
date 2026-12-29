@@ -203,7 +203,7 @@
               <polyline points="435,95 840,95 840,145" fill="none" stroke="#f97316" stroke-width="3"/>
               <!-- VBAT Tap down to ESP32-C3 5V (VIN) pin (460,95 -> 460,260 -> 480,260) -->
               <polyline points="460,95 460,260 480,260" fill="none" stroke="#f97316" stroke-width="2.6"/>
-              <!-- VBAT Tap down to R4 (47k pull-up top at 760, 120) -->
+              <!-- VBAT Tap down to R4 (100k pull-up top at 760, 120) -->
               <line x1="760" y1="95" x2="760" y2="120" stroke="#f97316" stroke-width="2.5"/>
 
               <!-- Stage 1 Output: Q1B Drain (895, 175) -> Boost VIN+ (945, 175) -->
@@ -260,7 +260,7 @@
             </g>
 
             <!-- NET C: DUAL N/P HIGH-SIDE MOSFET DRIVER CONTROL (PURPLE #c084fc) -->
-            <g class="net-group" data-net="mosfet" style="color:#c084fc;" data-desc="Dual N/P High-Side MOSFET Drivers: GPIO 7 drives Q1A (AO3400 N-FET, R3=100kΩ pull-down). Q1A Drain pulls Q1B (SI2301 P-FET) Gate to GND against R4 (47kΩ to VBAT) to turn ON the 5V Boost & RFID. GPIO 10 drives Q2A (AO3400, R5=100kΩ pull-down) to pull Q2B (SI2301) Gate to GND against R6 (47kΩ to +5.0V), preventing -1.7V gate-leakage latch-on.">
+            <g class="net-group" data-net="mosfet" style="color:#c084fc;" data-desc="Dual N/P High-Side MOSFET Drivers: GPIO 7 drives Q1A (AO3400 N-FET, R3=100kΩ pull-down). Q1A Drain pulls Q1B (SI2301 P-FET) Gate to GND against R4 (100kΩ to VBAT) to turn ON the 5V Boost & RFID. GPIO 10 drives Q2A (AO3400, R5=100kΩ pull-down) to pull Q2B (SI2301) Gate to GND against R6 (100kΩ to +5.0V), preventing -1.7V gate-leakage latch-on.">
               <!-- STAGE 1: ESP32 GPIO 7 (690, 290) -> Q1A Gate (735, 290) -->
               <line x1="690" y1="290" x2="755" y2="290" stroke="#c084fc" stroke-width="2.5"/>
               <!-- Tap to R3 (100k pull-down to GND at x=720, y=290 -> y=315) -->
@@ -665,12 +665,12 @@
             </g>
 
             <!-- 7. STAGE 1 N/P HIGH-SIDE DRIVER (Q1A AO3400 + Q1B SI2301 + R3 + R4) -->
-            <!-- R4: 47k Pull-up to VBAT (760, 120 to 760, 162) -->
+            <!-- R4: 100k Pull-up to VBAT (760, 120 to 760, 162) -->
             <g transform="translate(760, 120)">
               <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#f97316" stroke-width="1.2"/>
               <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
               <text x="-13" y="17" text-anchor="end" fill="#fdba74" font-size="9" font-weight="bold" class="mono">R4</text>
-              <text x="-13" y="29" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">47kΩ</text>
+              <text x="-13" y="29" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">100kΩ</text>
             </g>
 
             <!-- Q1B: SI2301 P-MOSFET (Gate=820,195; Source=840,145; Drain=895,175) -->
@@ -743,12 +743,12 @@
             </g>
 
             <!-- 10. STAGE 2 N/P HIGH-SIDE DRIVER FOR SERVO (Q2A AO3400 + Q2B SI2301 + R5 + R6) -->
-            <!-- R6: 47k Pull-up to +5.0V (760, 485 to 760, 527) -->
+            <!-- R6: 100k Pull-up to +5.0V (760, 485 to 760, 527) -->
             <g transform="translate(760, 485)">
               <rect x="-9" y="0" width="18" height="42" rx="2" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2"/>
               <polyline points="0,4 -5,10 5,16 -5,22 5,28 -5,34 0,38" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
               <text x="-13" y="17" text-anchor="end" fill="#fde68a" font-size="9" font-weight="bold" class="mono">R6</text>
-              <text x="-13" y="29" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">47kΩ</text>
+              <text x="-13" y="29" text-anchor="end" fill="#94a3b8" font-size="8.5" class="mono">100kΩ</text>
             </g>
 
             <!-- Q2B: SI2301 P-MOSFET (Gate=820,560; Source=840,510; Drain=895,540) -->
@@ -794,14 +794,14 @@
               <text x="25" y="21" text-anchor="middle" fill="#94a3b8" font-size="8" class="mono">Anti-Backfeed</text>
             </g>
 
-            <!-- C1: Optional 100-220uF Electrolytic Cap (1075, 580 to 1075, 622) -->
+            <!-- C1: Optional 220uF 10V Electrolytic Cap (1075, 580 to 1075, 622) -->
             <g transform="translate(1075, 580)">
               <line x1="0" y1="0" x2="0" y2="16" stroke="#ea580c" stroke-width="2.5"/>
               <line x1="-13" y1="16" x2="13" y2="16" stroke="#ea580c" stroke-width="3"/>
               <path d="M -13 25 Q 0 19 13 25" fill="none" stroke="#94a3b8" stroke-width="3"/>
               <line x1="0" y1="23" x2="0" y2="42" stroke="#64748b" stroke-width="2.5"/>
               <text x="-17" y="13" text-anchor="end" fill="#fdba74" font-size="9" font-weight="bold" class="mono">C1+</text>
-              <text x="16" y="18" fill="#fdba74" font-size="8.5" font-weight="bold" class="mono">100–220µF</text>
+              <text x="16" y="18" fill="#fdba74" font-size="8.5" font-weight="bold" class="mono">220µF 10V</text>
               <text x="16" y="29" fill="#94a3b8" font-size="8" class="mono">(Optional)</text>
             </g>
 
@@ -968,7 +968,7 @@
               </tr>
               <tr>
                 <td class="py-2 px-2 font-semibold text-orange-300 mono">R4, R6</td>
-                <td class="py-2 px-2">47kΩ (×2)</td>
+                <td class="py-2 px-2">100kΩ (×2)</td>
                 <td class="py-2 px-2">P-FET Gate pull-ups: R4→VBAT, R6→+5.0V Boost</td>
               </tr>
               <tr>
@@ -993,8 +993,8 @@
               </tr>
               <tr>
                 <td class="py-2 px-2 font-semibold text-slate-400 mono">C1 (Opt.)</td>
-                <td class="py-2 px-2">100–220µF ≥6.3V</td>
-                <td class="py-2 px-2">Optional smoothing across SG90 5V &amp; GND</td>
+                <td class="py-2 px-2">220µF 10V</td>
+                <td class="py-2 px-2">Optional smoothing across SG90 5V (+) &amp; GND (−)</td>
               </tr>
             </tbody>
           </table>
