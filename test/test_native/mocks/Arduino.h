@@ -298,6 +298,8 @@ private:
     std::string txOutput;
 };
 
+using Stream = HardwareSerial;
+
 extern HardwareSerial Serial;
 
 // Hardware event log & state controller for unit tests

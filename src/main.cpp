@@ -1,47 +1,28 @@
 #include <Arduino.h>
 #include "config/Config.h"
-#include "config/Pins.h"
-#include "utilities/Logger.h"
+#include "controllers/MainController.h"
 
 namespace
 {
-    void initializeSafePinStates()
-    {
-        // Enforce Rev 2.1 electrical safety immediately on boot:
-        // keep power rails OFF, servo PWM LOW, IR LED LOW, and active-LOW LED OFF.
-        pinMode(Pins::SERVO_PWM, OUTPUT);
-        digitalWrite(Pins::SERVO_PWM, LOW);
-
-        pinMode(Pins::SERVO_EN, OUTPUT);
-        digitalWrite(Pins::SERVO_EN, Pins::POWER_RAIL_OFF);
-
-        pinMode(Pins::BOOST_RFID_EN, OUTPUT);
-        digitalWrite(Pins::BOOST_RFID_EN, Pins::POWER_RAIL_OFF);
-
-        pinMode(Pins::IR_LED_DRV, OUTPUT);
-        digitalWrite(Pins::IR_LED_DRV, LOW);
-
-        pinMode(Pins::STATUS_LED, OUTPUT);
-        digitalWrite(Pins::STATUS_LED, Pins::STATUS_LED_OFF);
-
-        pinMode(Pins::BTN_LEARN, INPUT);
-        pinMode(Pins::BTN_OVERRIDE, INPUT);
-        pinMode(Pins::IR_ADC, INPUT);
-    }
+    // UART1 mapped to RX=GPIO 20, TX=-1 so UART never interferes with GPIO 21 (IR_LED_DRV)
+    HardwareSerial rfidUart(1);
+    MainController controller(rfidUart, Serial);
 } // namespace
 
 void setup()
 {
-    initializeSafePinStates();
+#ifndef UNIT_TEST_NATIVE
+    // 80 MHz cuts active current while keeping UART, ADC, I2C, and LEDC crisp
+    setCpuFrequencyMhz(80);
+#endif
 
     Serial.begin(Config::SERIAL_BAUD_RATE);
-    delay(200);
-
-    Logger::logf(Logger::Level::INFO, "BOOT", "RFID Cat Litter Box Controller v%s", Config::FIRMWARE_VERSION);
-    Logger::info("BOOT", "Safe pin defaults initialized (Phase 1 scaffold).");
+    controller.begin();
 }
 
 void loop()
 {
-    delay(100);
+    controller.tick();
+    // Small yield when awake (e.g., during RFID_SCAN, LEARN_MODE, LED cue, or BENCH_DIAG)
+    delay(5);
 }

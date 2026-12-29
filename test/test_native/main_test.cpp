@@ -58,6 +58,26 @@ extern void test_TagStorage_enrolls_deduplicates_caps_at_8_and_persists(void);
 extern void test_TagStorage_remove_and_wipe_preserve_calibration(void);
 extern void test_TagStorage_calibration_clamps_persists_and_resets(void);
 
+// Phase 3 OledDisplay Tests
+extern void test_OledDisplay_initializes_verified_pins_and_renders_4_lines(void);
+
+// Phase 3 SerialCli Tests
+extern void test_SerialCli_help_status_and_exit_actions(void);
+extern void test_SerialCli_ir_sample_and_streaming(void);
+extern void test_SerialCli_power_enforces_stage1_before_stage2(void);
+extern void test_SerialCli_servo_and_config_persist_to_nvs(void);
+extern void test_SerialCli_tags_and_rfid_scan_commands(void);
+extern void test_SerialCli_sleep_commands_cut_rails_and_invoke_sleep(void);
+
+// Phase 3 MainController End-to-End FSM Tests
+extern void test_MainController_cold_boot_locks_latch_and_enters_sleep_poll(void);
+extern void test_MainController_authorized_tag_unlocks_extends_on_ir_and_relocks_at_max_cap(void);
+extern void test_MainController_unauthorized_tag_enters_denied_cooldown_until_ir_clears(void);
+extern void test_MainController_learn_mode_enrolls_new_tag_and_short_tap_cancels(void);
+extern void test_MainController_wipe_hold_clears_tags_and_locks_latch(void);
+extern void test_MainController_manual_override_toggles_sleeps_deep_and_long_press_exits(void);
+extern void test_MainController_bench_diag_pauses_sleep_and_exits_cleanly(void);
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -111,6 +131,26 @@ int main(int argc, char **argv)
     RUN_TEST(test_TagStorage_enrolls_deduplicates_caps_at_8_and_persists);
     RUN_TEST(test_TagStorage_remove_and_wipe_preserve_calibration);
     RUN_TEST(test_TagStorage_calibration_clamps_persists_and_resets);
+
+    // OledDisplay
+    RUN_TEST(test_OledDisplay_initializes_verified_pins_and_renders_4_lines);
+
+    // SerialCli
+    RUN_TEST(test_SerialCli_help_status_and_exit_actions);
+    RUN_TEST(test_SerialCli_ir_sample_and_streaming);
+    RUN_TEST(test_SerialCli_power_enforces_stage1_before_stage2);
+    RUN_TEST(test_SerialCli_servo_and_config_persist_to_nvs);
+    RUN_TEST(test_SerialCli_tags_and_rfid_scan_commands);
+    RUN_TEST(test_SerialCli_sleep_commands_cut_rails_and_invoke_sleep);
+
+    // MainController End-to-End FSM
+    RUN_TEST(test_MainController_cold_boot_locks_latch_and_enters_sleep_poll);
+    RUN_TEST(test_MainController_authorized_tag_unlocks_extends_on_ir_and_relocks_at_max_cap);
+    RUN_TEST(test_MainController_unauthorized_tag_enters_denied_cooldown_until_ir_clears);
+    RUN_TEST(test_MainController_learn_mode_enrolls_new_tag_and_short_tap_cancels);
+    RUN_TEST(test_MainController_wipe_hold_clears_tags_and_locks_latch);
+    RUN_TEST(test_MainController_manual_override_toggles_sleeps_deep_and_long_press_exits);
+    RUN_TEST(test_MainController_bench_diag_pauses_sleep_and_exits_cleanly);
 
     return UNITY_END();
 }
