@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RFID Cat Litter Box Controller — Rev 2 (5V Boost + N/P High-Side Drivers)</title>
+  <title>RFID Cat Litter Box Controller — Rev 2.1 (5V Boost + N/P High-Side Drivers + Status LED)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -90,10 +90,10 @@
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-md mono">REV 2.0 • VERIFIED 5V N/P HIGH-SIDE</span>
-            <span class="text-xs text-slate-400 mono">ESP32-C3 MINI (OLED COMPATIBLE) • TP4056 • 5V BOOST • AO3400 + SI2301 (×2)</span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-md mono">REV 2.1 • VERIFIED 5V N/P HIGH-SIDE + STATUS LED</span>
+            <span class="text-xs text-slate-400 mono">ESP32-C3 MINI (OLED COMPATIBLE) • TP4056 • 5V BOOST • AO3400 + SI2301 (×2) • GREEN STATUS LED</span>
           </div>
-          <h1 class="text-xl sm:text-2xl font-bold text-white mt-1.5">RFID Cat Litter Box Controller — Rev 2 (5V Boost + N/P High-Side Drivers)</h1>
+          <h1 class="text-xl sm:text-2xl font-bold text-white mt-1.5">RFID Cat Litter Box Controller — Rev 2.1 (5V Boost + N/P High-Side Drivers + Status LED)</h1>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Click any wire net in the schematic or select a filter below to inspect voltages, resistor values, and current paths.</p>
         </div>
 
@@ -128,6 +128,9 @@
         </button>
         <button data-net="buttons" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 transition flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span> RTC Wake Buttons
+        </button>
+        <button data-net="led" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-lime-500/10 text-lime-300 border border-lime-500/30 hover:bg-lime-500/20 transition flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-lime-400 inline-block"></span> Green Status LED
         </button>
         <button data-net="gnd" class="net-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600 hover:bg-slate-700/60 transition flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> GND
@@ -164,6 +167,9 @@
               <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
                 <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fb7185" />
               </marker>
+              <marker id="arr-lime" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4ade80" />
+              </marker>
               <filter id="box-shadow" x="-8%" y="-8%" width="116%" height="116%">
                 <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.55"/>
               </filter>
@@ -177,7 +183,7 @@
               <rect x="0" y="0" width="358" height="56" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
               <line x1="0" y1="28" x2="358" y2="28" stroke="#334155" stroke-width="1"/>
               <line x1="235" y1="0" x2="235" y2="56" stroke="#334155" stroke-width="1"/>
-              <text x="10" y="18" fill="#94a3b8" font-size="10" class="mono">CAT LITTER RFID LATCH • REV 2.0</text>
+              <text x="10" y="18" fill="#94a3b8" font-size="10" class="mono">CAT LITTER RFID LATCH • REV 2.1</text>
               <text x="245" y="18" fill="#34d399" font-size="10" font-weight="bold" class="mono">5.0V N/P STAGE</text>
               <text x="10" y="45" fill="#e2e8f0" font-size="10" font-weight="bold" class="mono">MCU: ESP32-C3 MINI / C3-OLED</text>
               <text x="245" y="45" fill="#38bdf8" font-size="10" class="mono">SLEEP: ~20-35µA</text>
@@ -234,16 +240,19 @@
             </g>
 
             <!-- NET B: +3.3V REGULATED LOGIC RAIL (RED #f87171) -->
-            <g class="net-group" data-net="logic3v3" style="color:#f87171;" data-desc="+3.3V Logic Rail (Output from ESP32-C3 3V3 Pin): Regulated by the ESP32-C3 onboard low-Iq LDO. Exclusively biases R2 (10kΩ IR phototransistor pull-up), R7 (10kΩ BTN_LEARN pull-up), and R8 (10kΩ BTN_OVERRIDE pull-up). Zero heavy loads attached.">
+            <g class="net-group" data-net="logic3v3" style="color:#f87171;" data-desc="+3.3V Logic Rail (Output from ESP32-C3 3V3 Pin): Regulated by the ESP32-C3 onboard low-Iq LDO. Biases R2 (10kΩ IR phototransistor pull-up), R7 (10kΩ BTN_LEARN pull-up), R8 (10kΩ BTN_OVERRIDE pull-up), and R12 (330–470Ω Green Status LED anode feed). Zero heavy loads attached.">
               <!-- ESP32-C3 3V3 Pin (480, 300) -> Left Logic Bus Spine (x=370) -->
               <polyline points="480,300 370,300 370,205 220,205 220,225" fill="none" stroke="#f87171" stroke-width="2.5"/>
               <!-- Spine down to R7 & R8 button pull-ups -->
               <polyline points="370,300 370,565 155,565 155,585" fill="none" stroke="#f87171" stroke-width="2.5"/>
+              <!-- Tap at (370, 496) left to R12 (330-470Ω) Status LED supply (90, 496 -> 90, 528 -> 105, 528) -->
+              <polyline points="370,496 90,496 90,528 105,528" fill="none" stroke="#f87171" stroke-width="2.4"/>
               <!-- Tap at (265, 565) down to R8 top (265, 585) -->
               <line x1="265" y1="565" x2="265" y2="585" stroke="#f87171" stroke-width="2.5"/>
 
               <!-- True T-Junctions -->
               <circle class="jdot" cx="370" cy="300" r="4" fill="#f87171"/>
+              <circle class="jdot" cx="370" cy="496" r="4" fill="#f87171"/>
               <circle class="jdot" cx="265" cy="565" r="4" fill="#f87171"/>
 
               <rect x="265" y="186" width="88" height="15" rx="3" fill="#450a0a" stroke="#f87171" stroke-width="1"/>
@@ -329,6 +338,15 @@
               <text x="355" y="668" text-anchor="middle" fill="#fda4af" font-size="9" font-weight="bold" class="mono">BTN_OVERRIDE (RTC GPIO 4)</text>
             </g>
 
+            <!-- NET F2: ACTIVE-LOW GREEN STATUS LED (LIME #4ade80) -->
+            <g class="net-group" data-net="led" style="color:#4ade80;" data-desc="Green Status LED (Active-LOW on GPIO 8): +3.3V_LOGIC feeds R12 (330–470Ω) -> Green LED Anode (+) -> Cathode (−) -> ESP32-C3 GPIO 8. Active-LOW wiring keeps strapping pin GPIO 8 safely HIGH during boot/download and draws 0 µA in sleep (GPIO 8 HIGH or high-Z).">
+              <!-- R12 right (155, 528) -> LED1 Anode (175, 528) -->
+              <line x1="155" y1="528" x2="175" y2="528" stroke="#4ade80" stroke-width="2.5"/>
+              <!-- LED1 Cathode (305, 528) -> ESP32-C3 GPIO 8 (480, 528) -->
+              <line x1="305" y1="528" x2="480" y2="528" stroke="#4ade80" stroke-width="2.5" marker-end="url(#arr-lime)"/>
+              <text x="392" y="520" text-anchor="middle" fill="#86efac" font-size="8.5" font-weight="bold" class="mono">STATUS_LED (LO=ON)</text>
+            </g>
+
             <!-- NET G: COMMON GROUND BUS (SLATE #64748b) -->
             <g class="net-group" data-net="gnd" style="color:#94a3b8;" data-desc="Common Ground (GND): Continuous ground reference tying Battery B- (via TP4056 protection OUT-), IR LED Cathode, Phototransistor Emitter, BTN_LEARN, BTN_OVERRIDE, ESP32-C3 GND, R3/R5 Gate pull-downs, Q1A/Q2A N-MOSFET Sources, DC-DC Boost GND, R10 UART divider bottom, Grove RFID GND, C1-, and SG90 Servo GND.">
               <!-- Battery B- (150, 140) -> TP4056 B- (185, 140) (Isolated before DW01 protection) -->
@@ -350,8 +368,8 @@
               <!-- BTN_OVERRIDE GND (265, 715 -> 265, 770) -->
               <line x1="265" y1="715" x2="265" y2="770" stroke="#64748b" stroke-width="2.5"/>
 
-              <!-- ESP32-C3 GND (480, 610 -> 455, 610 -> 455, 770) -->
-              <polyline points="480,610 455,610 455,770" fill="none" stroke="#64748b" stroke-width="2.8"/>
+              <!-- ESP32-C3 GND (480, 643 -> 455, 643 -> 455, 770) -->
+              <polyline points="480,643 455,643 455,770" fill="none" stroke="#64748b" stroke-width="2.8"/>
 
               <!-- Stage 1 R3 bottom (720, 357) & Q1A Source (790, 325) -> local GND merge -> main GND -->
               <polyline points="720,357 720,385 790,385 790,325" fill="none" stroke="#64748b" stroke-width="2.4"/>
@@ -487,6 +505,25 @@
               <text x="60" y="52" fill="#94a3b8" font-size="8.5" class="mono">K− (Short)</text>
             </g>
 
+            <!-- 4B. GREEN STATUS LED (ACTIVE-LOW) + R12 (330-470Ω) -->
+            <!-- R12: 330-470 Ohm Series LED Resistor (105, 528 to 155, 528) -->
+            <g transform="translate(105, 528)">
+              <rect x="0" y="-9" width="50" height="18" rx="2" fill="#1e293b" stroke="#4ade80" stroke-width="1.2"/>
+              <polyline points="5,0 12,-5 19,5 26,-5 33,5 40,-5 45,0" fill="none" stroke="#f8fafc" stroke-width="1.2"/>
+              <text x="25" y="-12" text-anchor="middle" fill="#86efac" font-size="8.5" font-weight="bold" class="mono">R12: 330–470Ω</text>
+            </g>
+
+            <!-- LED1: 5mm Green Status LED Card (Anode=175,528; Cathode=305,528) -->
+            <g class="comp-card" transform="translate(175, 504)" filter="url(#box-shadow)">
+              <rect x="0" y="0" width="130" height="48" rx="7" fill="#111827" stroke="#4ade80" stroke-width="1.4"/>
+              <!-- Horizontal LED Symbol pointing right (A+ left -> K- right) -->
+              <polygon points="24,16 24,32 40,24" fill="#22c55e" stroke="#dcfce7" stroke-width="1.2"/>
+              <line x1="41" y1="15" x2="41" y2="33" stroke="#dcfce7" stroke-width="2"/>
+              <text x="50" y="18" fill="#86efac" font-size="8.5" font-weight="bold" class="mono">LED1 GREEN</text>
+              <text x="50" y="31" fill="#e2e8f0" font-size="8" class="mono">A+(L) → K−(R)</text>
+              <text x="50" y="42" fill="#94a3b8" font-size="7.5" class="mono">Active-LOW • 0µA</text>
+            </g>
+
             <!-- 5. RTC WAKE BUTTONS + MATCHED EXTERNAL PULL-UPS R7 & R8 -->
             <!-- R7: 10k Pull-up for BTN_LEARN (155, 585 to 155, 627) -->
             <g transform="translate(155, 585)">
@@ -522,9 +559,9 @@
               <text x="47" y="27" text-anchor="middle" fill="#ffe4e6" font-size="8" font-weight="bold" class="mono">BTN_OVR</text>
             </g>
 
-            <!-- 6. ESP32-C3 SUPERMINI / MINI (x=480..690, y=185..650) -->
+            <!-- 6. ESP32-C3 SUPERMINI / MINI (x=480..690, y=185..675) -->
             <g class="comp-card" transform="translate(480, 185)" filter="url(#box-shadow)">
-              <rect x="0" y="0" width="210" height="465" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+              <rect x="0" y="0" width="210" height="490" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
               <!-- USB-C Connector Graphic -->
               <rect x="73" y="-8" width="64" height="18" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
               <text x="105" y="4" text-anchor="middle" fill="#e2e8f0" font-size="8" font-weight="bold" class="mono">USB-C</text>
@@ -577,15 +614,22 @@
                 <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">RTC Wake • OVERRIDE</text>
               </g>
 
+              <!-- GPIO 8 (STATUS_LED) at y=528 => local y=343 -->
+              <g transform="translate(0, 343)">
+                <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#4ade80"/>
+                <text x="12" y="4" fill="#86efac" font-size="10.5" font-weight="bold" class="mono">GPIO 8</text>
+                <text x="12" y="15" fill="#94a3b8" font-size="8" class="mono">STATUS_LED (Lo=ON)</text>
+              </g>
+
               <!-- Reserved OLED Pins GPIO 5 & GPIO 6 -->
-              <g transform="translate(10, 345)">
+              <g transform="translate(10, 385)">
                 <rect x="0" y="0" width="190" height="44" rx="5" fill="#090e1a" stroke="#334155" stroke-dasharray="3 2"/>
                 <text x="95" y="17" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="bold" class="mono">GPIO 5 (SDA) &amp; GPIO 6 (SCL)</text>
                 <text x="95" y="32" text-anchor="middle" fill="#64748b" font-size="8" class="mono">Reserved / Free (0.42" OLED I2C)</text>
               </g>
 
-              <!-- GND at y=610 => local y=425 -->
-              <g transform="translate(0, 425)">
+              <!-- GND at y=643 => local y=458 -->
+              <g transform="translate(0, 458)">
                 <rect x="-6" y="-7" width="12" height="14" rx="2" fill="#64748b"/>
                 <text x="12" y="4" fill="#cbd5e1" font-size="10.5" font-weight="bold" class="mono">GND</text>
               </g>
@@ -875,7 +919,7 @@
       <div class="lg:col-span-5 bg-slate-900/95 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-xl">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-base font-bold text-white">Complete BOM &amp; ESP32-C3 Pin Map</h2>
-          <span class="text-xs text-sky-400 mono">R1–R11 • Q1A/B • Q2A/B</span>
+          <span class="text-xs text-sky-400 mono">R1–R12 • LED1 • Q1A/B • Q2A/B</span>
         </div>
         <div class="overflow-x-auto max-h-[370px] overflow-y-auto pr-1">
           <table class="w-full text-left border-collapse text-xs">
@@ -943,6 +987,11 @@
                 <td class="py-2 px-2">Series anti-backfeed: GPIO 1 → SG90 PWM</td>
               </tr>
               <tr>
+                <td class="py-2 px-2 font-semibold text-lime-300 mono">R12 + LED1</td>
+                <td class="py-2 px-2">330–470Ω + 5mm Green</td>
+                <td class="py-2 px-2">Active-LOW status LED: 3V3→R12→LED1(A→K)→GPIO 8</td>
+              </tr>
+              <tr>
                 <td class="py-2 px-2 font-semibold text-slate-400 mono">C1 (Opt.)</td>
                 <td class="py-2 px-2">100–220µF ≥6.3V</td>
                 <td class="py-2 px-2">Optional smoothing across SG90 5V &amp; GND</td>
@@ -983,6 +1032,12 @@
               <span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 font-bold mono text-xs mt-0.5">D</span>
               <div>
                 <strong class="text-white">Flip <code class="mono">SW_PWR</code> OFF Before Flashing USB:</strong> Because VBAT feeds the ESP32-C3 Mini <code class="mono">5V (VIN)</code> pin, always switch <code class="mono text-orange-300">SW_PWR</code> OFF before plugging USB-C into the ESP32-C3 so USB 5V cannot backfeed into the LiPo cell. (Charging happens via the TP4056 USB port).
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded bg-lime-500/20 text-lime-300 font-bold mono text-xs mt-0.5">E</span>
+              <div>
+                <strong class="text-white">Wire Green Status LED Active-LOW on <code class="mono">GPIO 8</code>:</strong> Connect <code class="mono text-lime-300">3V3 → R12 (330–470Ω) → LED1 Anode (long) → Cathode (short/flat) → GPIO 8</code>. Active-LOW keeps strapping pin <code class="mono">GPIO 8</code> safely HIGH during boot/download and draws 0 µA in sleep. <em>(Alt: <code class="mono">GPIO 2</code> active-LOW requires an extra 10kΩ pull-up to 3V3.)</em>
               </div>
             </li>
           </ul>

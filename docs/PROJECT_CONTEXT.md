@@ -4,7 +4,7 @@
 Build a battery-powered, RFID-gated litter box latch to **block a resident cat from entering a new cat's litter box**.
 * **Default state:** Locked (inward entry blocked). Unlocks only when an authorized collar tag is scanned.
 * **Fail-safe mechanical exit:** The flap must be one-way (free-swinging outward, latched inward) so a cat can never be trapped inside if the battery dies or firmware hangs.
-* **Authoritative wiring reference:** `rfid_litter_box_schematic.html` (Rev 2.0) is the source of truth for exact net connections, resistor values, and GPIO assignments (especially the IR emitter/receiver pins).
+* **Authoritative wiring reference:** `rfid_cat_litter_box_controller_rev_2_5v_boost_n_p_high_side_drivers.html` (Rev 2.1) is the source of truth for exact net connections, resistor values, and GPIO assignments (including IR emitter/receiver and the active-LOW green status LED).
 
 ---
 
@@ -36,6 +36,9 @@ Build a battery-powered, RFID-gated litter box latch to **block a resident cat f
 | **SG90 Servo PWM** | `GPIO 1` | Connects through `R11 (1 kΩ)` series resistor to prevent phantom back-powering into an unpowered servo. |
 | **Learn Tag Button** | `GPIO 3` | RTC wake-capable, active-LOW with external `10 kΩ` pull-up (`R7`). |
 | **Manual Override Button** | `GPIO 4` | RTC wake-capable, active-LOW with external `10 kΩ` pull-up (`R8`). |
+| **Green Status LED** | `GPIO 8` | Rev 2.1 addition: Active-LOW (`+3.3V -> R12 330–470 Ω -> Green LED -> GPIO 8`), strapping-safe and 0 µA in sleep. |
+| **IR Phototransistor Sense** | `GPIO 0` | `ADC1_CH0` with `R2 (10 kΩ)` pull-up to `+3.3V`; reflected IR pulls voltage down. |
+| **IR Emitter Pulse Drive** | `GPIO 21` | Via `R1 (100 Ω)` to 940 nm IR LED anode (~20 mA pulsed ~100 µs). |
 | **Reserved (OLED I2C)** | `GPIO 5, 6` | Left unconnected for optional `esp32-c3 oled` drop-in debugging. |
 
 ---
